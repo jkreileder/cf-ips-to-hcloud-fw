@@ -102,7 +102,7 @@ jobs:
 
     steps:
       - name: Harden runner
-        uses: step-security/harden-runner@46b06cea07f9e64621fdf066ba77ac6915163d43 # v2.22.3
+        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
         with:
           disable-sudo: true
           egress-policy: block
@@ -218,7 +218,7 @@ jobs:
       - name: Scan released image
         if: ${{ steps.guard.outputs.proceed == 'true' }}
         id: scan-released
-        uses: anchore/scan-action@27805bf3b4e84b4a5c980df22ed233c00390a439 # v7.4.2
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
         with:
           image: ${{ steps.guard.outputs.released-image }}
           only-fixed: true
@@ -287,7 +287,7 @@ jobs:
       - name: Scan :main
         if: ${{ steps.released.outputs.fixable == 'true' }}
         id: scan-candidate
-        uses: anchore/scan-action@27805bf3b4e84b4a5c980df22ed233c00390a439 # v7.4.2
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
         with:
           image: docker.io/${{ env.IMAGE_REPO }}:main
           only-fixed: false
@@ -382,7 +382,7 @@ jobs:
       - name: Create App token
         if: ${{ steps.plan.outputs.release == 'true' && env.DRY_RUN != 'true' }}
         id: app-token
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
           private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
