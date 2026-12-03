@@ -252,18 +252,18 @@ jobs:
       # The attestations above live in GitHub's attestation API, which needs
       # network access to query. Ship the signed bundles as a release asset too
       # so the artifacts can be verified offline (`gh attestation verify
-      # --bundle`, see README.md) — and so OpenSSF Scorecard's Signed-Releases
-      # check can see the provenance, which it only detects via the
-      # `.intoto.jsonl` asset name (ossf/scorecard#4667).
+      # --bundle`, see README.md). GitHub's immutable-release attestation does
+      # not replace it: that one covers which assets belong to the release, not
+      # the build provenance or the SBOM.
       #
       # actions/attest writes one Sigstore bundle per `bundle-path` file, so
       # `jq -c .` yields the same JSON-lines-of-Sigstore-bundles file (and name)
       # slsa-github-generator published up to v1.3.1.
       #
       # The assertion guards against a future actions/attest release changing
-      # that layout: Scorecard accepts the asset on its name alone, so a
-      # malformed bundle would ship silently and only break the documented
-      # `gh attestation verify --bundle` path.
+      # that layout: nothing else reads the bundle before it ships, so a
+      # malformed one would only surface when a user runs the documented
+      # `gh attestation verify --bundle` command.
       - name: Assemble the attestation bundle
         env:
           SBOM_BUNDLE: ${{ steps.attest-sbom.outputs.bundle-path }}
