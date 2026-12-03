@@ -2,9 +2,25 @@
 
 <!-- markdownlint-disable MD024 -->
 
-## [v1.5.6] – Unreleased
+## [v1.5.6] – 2026-12-03
 
-- Start new development cycle
+- **Security:** Fixed CVE-2026-107493 (high) in `libcrypto3` and `libssl3`, which the v1.5.5 image
+  shipped at 3.5.9-r1 (fixed in 3.5.9-r2)
+- **Security:** Fixed CVE-2026-107494 (high) in `libcrypto3` and `libssl3`, which the v1.5.5 image
+  shipped at 3.5.9-r1 (fixed in 3.5.10-r0)
+- **Security:** Fixed CVE-2026-120666 in `libcrypto3` and `libssl3`, which the v1.5.5 image shipped
+  at 3.5.9-r1 (fixed in 3.5.10-r0)
+- **Security:** Fixed CVE-2026-121482 (high) in `libcrypto3` and `libssl3`, which the v1.5.5 image
+  shipped at 3.5.9-r1 (fixed in 3.5.10-r0)
+- **Security:** Fixed CVE-2026-124709 (high) in `libcrypto3` and `libssl3`, which the v1.5.5 image
+  shipped at 3.5.9-r1 (fixed in 3.5.9-r2)
+- **Security:** Fixed CVE-2026-140044 (high) in `busybox`, `busybox-binsh` and `ssl_client`, which
+  the v1.5.5 image shipped at 1.37.0-r31 (fixed in 1.37.0-r32)
+- **Security:** Fixed CVE-2026-84785 (medium) in `libcrypto3` and `libssl3`, which the v1.5.5 image
+  shipped at 3.5.9-r1 (fixed in 3.5.10-r0)
+- **Security:** Fixed CVE-2026-84786 (high) in `libcrypto3` and `libssl3`, which the v1.5.5 image
+  shipped at 3.5.9-r1 (fixed in 3.5.10-r0)
+- Refreshed the pinned base images (`astral/uv` 0.13.7 → 0.13.10, new `python:3.15.2` digests)
 
 ## [v1.5.5] – 2026-11-19
 
