@@ -63,8 +63,8 @@ jobs:
         with:
           python-version: "3.11"
           # renovate: datasource=github-release-attachments depName=astral-sh/uv
-          version: "0.13.10"
-          checksum: "bf65ac1a0af10f92c522d91ac096c7c0a39657647b155577e7836c2cbbb4526c"
+          version: "0.13.12"
+          checksum: "0bc2e0afabc7791518b20545e54bc5dec8c401b4063ce4b5060133a73210f8ee"
           require-checksums: true
           # Keep the published artifacts hermetic: never restore caches here.
           enable-cache: false
@@ -151,8 +151,8 @@ jobs:
         with:
           python-version: "3.11"
           # renovate: datasource=github-release-attachments depName=astral-sh/uv
-          version: "0.13.10"
-          checksum: "bf65ac1a0af10f92c522d91ac096c7c0a39657647b155577e7836c2cbbb4526c"
+          version: "0.13.12"
+          checksum: "0bc2e0afabc7791518b20545e54bc5dec8c401b4063ce4b5060133a73210f8ee"
           require-checksums: true
           enable-cache: false
           ignore-empty-workdir: true
