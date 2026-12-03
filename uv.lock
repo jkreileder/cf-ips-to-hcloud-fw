@@ -39,7 +39,7 @@ wheels = [
 
 [[package]]
 name = "cf-ips-to-hcloud-fw"
-version = "1.5.6"
+version = "1.5.7.dev1"
 source = { editable = "." }
 dependencies = [
     { name = "certifi" },
