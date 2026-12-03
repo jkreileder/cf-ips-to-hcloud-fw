@@ -2,6 +2,10 @@
 
 <!-- markdownlint-disable MD024 -->
 
+## [v1.5.7] – Unreleased
+
+- Start new development cycle
+
 ## [v1.5.6] – 2026-12-03
 
 - **Security:** Fixed CVE-2026-107493 (high) in `libcrypto3` and `libssl3`, which the v1.5.5 image
