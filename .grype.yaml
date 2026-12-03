@@ -60,7 +60,7 @@ ignore:
   # imaplib: IMAP4.starttls() keeps plaintext bytes buffered before the
   # handshake and returns them as protected responses (CVE-2026-115559,
   # medium). Nothing in the image imports imaplib. The 3.15 backport
-  # (python/cpython#161761) is open.
+  # (python/cpython#161761) is merged but postdates 3.15.2.
   # REMOVE when the base image reaches a 3.15.x release that includes
   # python/cpython#161761.
   - vulnerability: CVE-2026-115559
@@ -82,10 +82,22 @@ ignore:
   # them verbatim, so a controlled value can relax a Set-Cookie's Domain or
   # SameSite (CVE-2026-16052, low). Nothing in the image builds cookies with
   # http.cookies; it only receives API responses. The 3.15 backport
-  # (python/cpython#161894) is open.
+  # (python/cpython#161894) is merged but postdates 3.15.2.
   # REMOVE when the base image reaches a 3.15.x release that includes
   # python/cpython#161894.
   - vulnerability: CVE-2026-16052
+    package:
+      name: python
+      version: 3.15.2
+      type: binary
+  # tarfile: the "tar" and "data" extraction filters accept Windows
+  # drive-relative member names and link targets such as "C:foo"
+  # (CVE-2026-107784, medium). Windows-only: on Linux such a name is an
+  # ordinary relative path, and the image never extracts archives. The 3.15
+  # backport (python/cpython#161355) is merged but postdates 3.15.2.
+  # REMOVE when the base image reaches a 3.15.x release that includes
+  # python/cpython#161355.
+  - vulnerability: CVE-2026-107784
     package:
       name: python
       version: 3.15.2
