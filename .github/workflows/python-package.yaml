@@ -60,8 +60,8 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
           # renovate: datasource=github-release-attachments depName=astral-sh/uv
-          version: "0.13.12"
-          checksum: "0bc2e0afabc7791518b20545e54bc5dec8c401b4063ce4b5060133a73210f8ee"
+          version: "0.13.13"
+          checksum: "f5721ccf97321af0b405ca7d615a830a332848e3dfb293bcd93e95c829ab37a9"
           require-checksums: true
           # No cache restore on tag runs so the release path can't be tainted
           # by a poisoned cache (cache-poisoning audit). zizmor cannot evaluate
@@ -147,8 +147,8 @@ jobs:
         with:
           python-version: "3.11"
           # renovate: datasource=github-release-attachments depName=astral-sh/uv
-          version: "0.13.12"
-          checksum: "0bc2e0afabc7791518b20545e54bc5dec8c401b4063ce4b5060133a73210f8ee"
+          version: "0.13.13"
+          checksum: "f5721ccf97321af0b405ca7d615a830a332848e3dfb293bcd93e95c829ab37a9"
           require-checksums: true
           # PR-only feedback build: caching disabled. It gains little for a
           # single build and keeps this job off the cache-poisoning surface.

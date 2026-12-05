@@ -1,8 +1,8 @@
 # syntax=docker/dockerfile:1.29.0@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 # check=experimental=all;error=true
 
-FROM --platform=$BUILDPLATFORM docker.io/astral/uv:0.13.12-python3.15-trixie@sha256:1513f0d744203e86ec8809a9161425ebacb69edbf82c7d23192a0e432ca0883c AS uv-tools-trixie
-FROM docker.io/astral/uv:0.13.12-python3.15-alpine3.23@sha256:b377fc23f364233c687ba23cb13cd0606724705f15b93891dc4713fff0c30250 AS uv-tools-alpine
+FROM --platform=$BUILDPLATFORM docker.io/astral/uv:0.13.13-python3.15-trixie@sha256:9c7e8feb6df4f64a2974e530a42e908cb69922c727390ba9871b05523f720029 AS uv-tools-trixie
+FROM docker.io/astral/uv:0.13.13-python3.15-alpine3.23@sha256:ab3e3944a479337f8ce4545ee36e8843b287a00062b305417c764efbc7c338e9 AS uv-tools-alpine
 
 FROM --platform=$BUILDPLATFORM docker.io/library/python:3.15.2-trixie@sha256:3d1658e01618252971a86afa386e04d9ec4128d65815a685f51d8b885c8e59f7 AS builder
 
