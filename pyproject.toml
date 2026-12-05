@@ -72,6 +72,7 @@ PyPI = "https://pypi.org/project/cf-ips-to-hcloud-fw/"
 
 [dependency-groups]
 dev = [
+    "hypothesis>=6.170.27",
     "pytest-cov>=7.1.0",
     "ruff>=0.17.0",
     "ty>=1.0.0",
