@@ -111,7 +111,7 @@ def _require_globally_routable(network: _Network) -> _Network:
         ValueError: If the network is over-broad or overlaps reserved space.
     """
     if isinstance(network, IPv4Network):
-        reserved: tuple = _RESERVED_IPV4
+        reserved: tuple[IPv4Network | IPv6Network, ...] = _RESERVED_IPV4
         floor = _MIN_PREFIXLEN_IPV4
     else:
         reserved = _RESERVED_IPV6

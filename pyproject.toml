@@ -73,8 +73,8 @@ PyPI = "https://pypi.org/project/cf-ips-to-hcloud-fw/"
 [dependency-groups]
 dev = [
     "pytest-cov>=7.1.0",
-    "ruff>=0.16.0",
-    "ty>=0.0.63",
+    "ruff>=0.17.0",
+    "ty>=1.0.0",
 ]
 
 [tool.pytest]
@@ -169,3 +169,10 @@ runtime-evaluated-base-classes = ["pydantic.BaseModel"]
 
 [tool.ty.terminal]
 error-on-warning = true
+
+# Opt-in rules that are off by default in ty 1.0. The other opt-in checks stay
+# off: truthiness-test-of-none-union flags `if fw.rules:`, where an empty list
+# and None rightly take the same path.
+[tool.ty.rules]
+disjoint-cast = "error"
+missing-type-argument = "error"
