@@ -21,7 +21,7 @@ from cloudflare.types.ips.ip_list_response import PublicIPIPs
 from hypothesis import given, settings
 from hypothesis import strategies as st
 from pydantic import ValidationError
-from test_models import PUBLISHED_IPV4_CIDRS, PUBLISHED_IPV6_CIDRS
+from test_models import _REJECTED, PUBLISHED_IPV4_CIDRS, PUBLISHED_IPV6_CIDRS
 
 from cf_ips_to_hcloud_fw.cloudflare import get_cloudflare_cidrs
 from cf_ips_to_hcloud_fw.models import CloudflareIPNetworks
@@ -44,6 +44,12 @@ def _validate(network: IPv4Network | IPv6Network) -> None:
         CloudflareIPNetworks(ipv4_cidrs=[str(network)], ipv6_cidrs=_OTHER_IPV6)
     else:
         CloudflareIPNetworks(ipv4_cidrs=_OTHER_IPV4, ipv6_cidrs=[str(network)])
+
+
+@pytest.mark.parametrize("network", [_OTHER_IPV4[0], _OTHER_IPV6[0]])
+def test_validate_accepts_the_companion_ranges(network: str) -> None:
+    """The companions pass, so a rejection in _validate is the tested network's."""
+    _validate(ipaddress.ip_network(network))
 
 
 def _unreachable(addr: IPv4Address | IPv6Address) -> bool:
@@ -89,7 +95,13 @@ def test_networks_around_unreachable_addresses_are_rejected(
     addr, network = data.draw(networks_around(version))
     try:
         _validate(network)
-    except ValidationError:
+    except ValidationError as e:
+        # Only a routability refusal of the network under test counts; any
+        # other failure would make every example look correctly rejected.
+        errors = e.errors()
+        assert errors
+        assert all(err["loc"][0] == f"ipv{version}_cidrs" for err in errors)
+        assert all(_REJECTED in err["msg"] for err in errors)
         return
     # Accepted: the anchor and any other address inside must be global unicast.
     assert not _unreachable(addr), f"{network} accepted around {addr}"
