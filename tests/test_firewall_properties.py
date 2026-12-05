@@ -15,7 +15,7 @@ from unittest.mock import MagicMock
 
 from hcloud import APIException
 from hcloud.firewalls.domain import Firewall, FirewallRule
-from hypothesis import given
+from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from cf_ips_to_hcloud_fw.firewall import CF_ALL, CF_IPV4, CF_IPV6, update_firewall
@@ -127,21 +127,25 @@ def rule_and_expectation(
     wanted = set(cf.ipv4_cidrs if ipv4 else []) | set(cf.ipv6_cidrs if ipv6 else [])
     expected = wanted if direction == FirewallRule.DIRECTION_IN and wanted else None
 
-    # Current sources: already correct in any order, unset, or arbitrary.
-    current_options = [
-        st.none(),
-        st.lists(st.one_of(IPV4_CIDRS, IPV6_CIDRS), max_size=4),
-    ]
-    if wanted:
-        current_options.append(st.permutations(sorted(wanted)))
+    # Hetzner rules carry source IPs when inbound and destination IPs when
+    # outbound, never both. An inbound rule's current sources are already
+    # correct in any order, unset, or arbitrary.
+    any_cidrs = st.lists(st.one_of(IPV4_CIDRS, IPV6_CIDRS), max_size=4)
+    if direction == FirewallRule.DIRECTION_IN:
+        current_options = [st.none(), any_cidrs]
+        if wanted:
+            current_options.append(st.permutations(sorted(wanted)))
+        source_ips, destination_ips = draw(st.one_of(current_options)), []
+    else:
+        source_ips, destination_ips = [], draw(any_cidrs)
     rule = FirewallRule(
         direction=direction,
         protocol=draw(
             st.sampled_from([FirewallRule.PROTOCOL_TCP, FirewallRule.PROTOCOL_UDP])
         ),
-        source_ips=draw(st.one_of(current_options)),
+        source_ips=source_ips,
         port=draw(st.sampled_from([None, "443", "80-8080"])),
-        destination_ips=draw(st.lists(IPV4_CIDRS, max_size=2)),
+        destination_ips=destination_ips,
         description=description,
     )
     return rule, expected
@@ -166,6 +170,10 @@ def scenarios(draw: st.DrawFn) -> Scenario:
     )
 
 
+# No per-example deadline: runtimes on shared CI runners under branch
+# coverage vary too much for one, and a timeout here says nothing about
+# firewall.py.
+@settings(deadline=None)
 @given(scenarios())
 def test_update_firewall_properties(scenario: Scenario) -> None:
     """update_firewall changes only marked inbound rules, and only when needed."""
@@ -185,8 +193,11 @@ def test_update_firewall_properties(scenario: Scenario) -> None:
             assert snapshot(rule) == old
         else:
             # Marked inbound rules hold exactly the Cloudflare ranges, and
-            # nothing else about them changes.
+            # nothing else about them changes. A rewritten list must hold each
+            # range once; a list that already matched as a set is left as is.
             assert set(rule.source_ips or []) == expected
+            if set(old.source_ips or []) != expected:
+                assert sorted(rule.source_ips or []) == sorted(expected)
             assert snapshot(rule)._replace(source_ips=None) == old._replace(
                 source_ips=None
             )
@@ -209,6 +220,7 @@ def test_update_firewall_properties(scenario: Scenario) -> None:
     client.firewalls.set_rules.assert_not_called()
 
 
+@settings(deadline=None)
 @given(scenarios())
 def test_update_firewall_reports_failed_write(scenario: Scenario) -> None:
     """A failed write is reported as failure; a no-op run still succeeds."""
