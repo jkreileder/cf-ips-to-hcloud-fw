@@ -2,6 +2,10 @@
 
 <!-- markdownlint-disable MD024 -->
 
+## [v1.5.8] – Unreleased
+
+- Start new development cycle
+
 ## [v1.5.7] – 2026-12-09
 
 - **Security:** Fixed CVE-2026-119371 (medium) in `sqlite-libs`, which the v1.5.6 image shipped at
