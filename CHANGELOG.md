@@ -2,9 +2,32 @@
 
 <!-- markdownlint-disable MD024 -->
 
-## [v1.5.7] – Unreleased
+## [v1.5.7] – 2026-12-09
 
-- Start new development cycle
+- **Security:** Fixed CVE-2026-119371 (medium) in `sqlite-libs`, which the v1.5.6 image shipped at
+  3.53.4-r0 (fixed in 3.54.1-r0)
+- **Security:** Fixed CVE-2026-119372 (medium) in `sqlite-libs`, which the v1.5.6 image shipped at
+  3.53.4-r0 (fixed in 3.54.1-r0)
+- **Security:** Fixed CVE-2026-119373 (high) in `sqlite-libs`, which the v1.5.6 image shipped at
+  3.53.4-r0 (fixed in 3.54.1-r0)
+- **Security:** Fixed CVE-2026-119374 (high) in `sqlite-libs`, which the v1.5.6 image shipped at
+  3.53.4-r0 (fixed in 3.54.1-r0)
+- **Security:** Fixed CVE-2026-119375 (medium) in `sqlite-libs`, which the v1.5.6 image shipped at
+  3.53.4-r0 (fixed in 3.54.1-r0)
+- **Security:** Fixed CVE-2026-119376 (medium) in `sqlite-libs`, which the v1.5.6 image shipped at
+  3.53.4-r0 (fixed in 3.54.1-r0)
+- **Security:** Fixed CVE-2026-119377 (low) in `sqlite-libs`, which the v1.5.6 image shipped at
+  3.53.4-r0 (fixed in 3.54.1-r0)
+- **Security:** Fixed CVE-2026-119378 (medium) in `sqlite-libs`, which the v1.5.6 image shipped at
+  3.53.4-r0 (fixed in 3.54.1-r0)
+- **Security:** Fixed CVE-2026-119379 (high) in `sqlite-libs`, which the v1.5.6 image shipped at
+  3.53.4-r0 (fixed in 3.54.1-r0)
+- **Security:** Fixed CVE-2026-119591 (medium) in `sqlite-libs`, which the v1.5.6 image shipped at
+  3.53.4-r0 (fixed in 3.54.1-r0)
+- Updated the runtime dependencies (`certifi` 2026.10.23 → 2026.11.20, `charset-normalizer` 3.5.2 →
+  3.5.3, `cloudflare` 5.10.0 → 5.11.0, `hcloud` 2.27.0 → 2.28.0, `httpx` 0.28.1 → 0.29.0, `idna`
+  3.20 → 3.21, `pydantic` 2.14.3 → 2.14.4, `pydantic-core` 2.50.4 → 2.50.5, `pyyaml` 6.0.3 → 6.0.4)
+- Refreshed the pinned base images (`astral/uv` 0.13.10 → 0.13.13, new `python:3.15.2` digests)
 
 ## [v1.5.6] – 2026-12-03
 
