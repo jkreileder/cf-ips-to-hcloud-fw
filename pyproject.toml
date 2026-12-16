@@ -74,7 +74,7 @@ PyPI = "https://pypi.org/project/cf-ips-to-hcloud-fw/"
 dev = [
     "hypothesis>=6.170.27",
     "pytest-cov>=7.1.0",
-    "ruff>=0.17.0",
+    "ruff>=0.17.7",
     "ty>=1.0.0",
 ]
 
@@ -145,9 +145,9 @@ extend-select = [
 ]
 ignore = [
     "missing-trailing-comma",
-    "incorrect-blank-line-before-class",
-    "multi-line-summary-second-line",
-    "missing-blank-line-after-last-section",
+    "incorrect-blank-line-before-class-docstring",
+    "multiline-docstring-summary-on-first-line",
+    "missing-blank-line-after-last-docstring-section",
     "root-logger-call",
 ]
 
@@ -162,7 +162,7 @@ ignore = [
     "os-path-exists",
     "os-stat",
     "builtin-open",
-    "read-whole-file",
+    "manual-path-read",
 ]
 
 [tool.ruff.lint.flake8-type-checking]
