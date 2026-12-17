@@ -2,9 +2,16 @@
 
 <!-- markdownlint-disable MD024 -->
 
-## [v1.5.8] – Unreleased
+## [v1.5.8] – 2026-12-17
 
-- Start new development cycle
+- **Security:** Fixed CVE-2026-119586 (high) in `sqlite-libs`, which the v1.5.7 image shipped at
+  3.54.1-r0 (fixed in 3.54.1-r1)
+- **Security:** Fixed CVE-2026-38753 (high) in `busybox`, `busybox-binsh` and `ssl_client`, which
+  the v1.5.7 image shipped at 1.37.0-r32 (fixed in 1.37.0-r34)
+- **Security:** Fixed CVE-2026-38754 (high) in `busybox`, `busybox-binsh` and `ssl_client`, which
+  the v1.5.7 image shipped at 1.37.0-r32 (fixed in 1.37.0-r33)
+- Updated the runtime dependencies (`idna` 3.21 → 3.22)
+- Refreshed the pinned base images (`python` 3.15.2 → 3.15.3)
 
 ## [v1.5.7] – 2026-12-09
 
