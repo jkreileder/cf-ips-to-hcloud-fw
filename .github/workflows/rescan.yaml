@@ -26,8 +26,19 @@ on:
 permissions:
   contents: read
 
+# Runs that scan share one group, so a newer scan replaces an older one. A
+# workflow_run event the job below skips gets a group of its own: concurrency
+# is settled before the job's `if`, and a main build completing seconds after
+# a tag build would otherwise cancel the post-release rescan and then skip.
+# The condition is the job's `if`; keep the two in sync.
 concurrency:
-  group: ${{ github.workflow }}
+  group: >-
+    ${{ github.workflow }}-${{ (github.event_name != 'workflow_run'
+    || (github.event.workflow_run.conclusion == 'success'
+    && github.event.workflow_run.event == 'push'
+    && github.event.workflow_run.head_repository.full_name == github.repository
+    && startsWith(github.event.workflow_run.head_branch, 'v')))
+    && 'scan' || github.run_id }}
   cancel-in-progress: true
 
 jobs:
@@ -37,6 +48,7 @@ jobs:
     # push event from this repository whose head_branch is the tag name.
     # Main builds and failed runs leave :1 as it was, and a pull-request
     # build of the same workflow could carry any branch name.
+    # The concurrency group above repeats this condition.
     if: >-
       ${{ github.event_name != 'workflow_run'
       || (github.event.workflow_run.conclusion == 'success'
