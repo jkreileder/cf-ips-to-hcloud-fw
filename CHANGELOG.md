@@ -2,6 +2,10 @@
 
 <!-- markdownlint-disable MD024 -->
 
+## [v1.5.10] – Unreleased
+
+- Start new development cycle
+
 ## [v1.5.9] – 2026-12-18
 
 - **Security:** Fixed CVE-2025-60876 (medium) in `busybox`, `busybox-binsh` and `ssl_client`, which
