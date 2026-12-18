@@ -2,9 +2,14 @@
 
 <!-- markdownlint-disable MD024 -->
 
-## [v1.5.9] – Unreleased
+## [v1.5.9] – 2026-12-18
 
-- Start new development cycle
+- **Security:** Fixed CVE-2025-60876 (medium) in `busybox`, `busybox-binsh` and `ssl_client`, which
+  the v1.5.8 image shipped at 1.37.0-r34 (fixed in 1.37.0-r35)
+- **Security:** Fixed CVE-2026-124747 (high) in `busybox`, `busybox-binsh` and `ssl_client`, which
+  the v1.5.8 image shipped at 1.37.0-r34 (fixed in 1.37.0-r35)
+- **Security:** Fixed CVE-2026-38755 (high) in `busybox`, `busybox-binsh` and `ssl_client`, which
+  the v1.5.8 image shipped at 1.37.0-r34 (fixed in 1.37.0-r35)
 
 ## [v1.5.8] – 2026-12-17
 
