@@ -2,6 +2,10 @@
 
 <!-- markdownlint-disable MD024 -->
 
+## [v1.5.11] – Unreleased
+
+- Start new development cycle
+
 ## [v1.5.10] – 2026-12-19
 
 - **Security:** Fixed CVE-2026-124249 (medium) in `python`, which the v1.5.9 image shipped at 3.15.2
