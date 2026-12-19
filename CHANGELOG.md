@@ -24,7 +24,8 @@
 - **Security:** Fixed CVE-2026-38754 (high) in `busybox`, `busybox-binsh` and `ssl_client`, which
   the v1.5.7 image shipped at 1.37.0-r32 (fixed in 1.37.0-r33)
 - Updated the runtime dependencies (`idna` 3.21 → 3.22)
-- Refreshed the pinned base images (`python` 3.15.2 → 3.15.3)
+- Refreshed the pinned base images (`python` 3.15.2 → 3.15.3 in the `builder` stage; the image
+  itself still ships Python 3.15.2)
 
 ## [v1.5.7] – 2026-12-09
 

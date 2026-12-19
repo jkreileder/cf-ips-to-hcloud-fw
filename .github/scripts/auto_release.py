@@ -393,7 +393,7 @@ def short_image(name: str) -> str:
     return name
 
 
-def dockerfile_stages(dockerfile: str) -> dict[str, tuple[str, str, str]]:
+def dockerfile_stages(dockerfile: str) -> Stages:
     """Map each pinned ``FROM ... AS stage`` to its image.
 
     Stages are keyed by their ``AS`` name because one image (``python``) can
@@ -408,21 +408,29 @@ def dockerfile_stages(dockerfile: str) -> dict[str, tuple[str, str, str]]:
     }
 
 
-def base_image_bullet(previous_tag: str) -> str | None:
-    """Summarize Dockerfile FROM changes since the previous release.
+Stages = dict[str, tuple[str, str, str]]
+
+
+def base_image_changes(old: Stages, new: Stages) -> str | None:
+    """Summarize how the pinned images of two Dockerfiles differ.
 
     Each image is named once with its version change, e.g. ``python`` 3.15.0
     → 3.15.1 for both its alpine and trixie stages. The full tags appear only
     when more than the version moved (say, a new Alpine release). An image
     whose tags kept their version reads as new digests.
 
+    A version change that only some of an image's stages made names those
+    stages: the build stage can move ahead of the stage that becomes the
+    image, and then the image still ships the old version.
+
     Returns:
         str | None: A CHANGELOG bullet, or None when no pinned image changed.
     """
-    old = dockerfile_stages(git("show", f"{previous_tag}:{DOCKERFILE}"))
-    new = dockerfile_stages(DOCKERFILE.read_text(encoding="utf-8"))
-    moved: dict[str, list[str]] = {}
-    redigested: dict[str, list[str]] = {}
+    stages: dict[str, set[str]] = {}
+    for alias, (name, _, _) in new.items():
+        stages.setdefault(name, set()).add(alias)
+    moved: dict[str, dict[str, list[str]]] = {}
+    redigested: dict[str, dict[str, list[str]]] = {}
     for alias, (name, tag, digest) in new.items():
         if alias not in old or old[alias] == (name, tag, digest):
             continue
@@ -435,10 +443,21 @@ def base_image_bullet(previous_tag: str) -> str | None:
             target, change = moved, f"{old_version} → {version}"
         else:
             target, change = moved, f"{old_tag} → {tag}"
-        changes = target.setdefault(name, [])
-        if change not in changes:
-            changes.append(change)
-    parts = [f"`{name}` {' and '.join(changes)}" for name, changes in moved.items()]
+        target.setdefault(name, {}).setdefault(change, []).append(alias)
+
+    def describe(name: str, change: str, aliases: list[str]) -> str:
+        if set(aliases) == stages[name]:
+            return change
+        noun = "stage" if len(aliases) == 1 else "stages"
+        return f"{change} in the {code_list(sorted(aliases))} {noun}"
+
+    parts = [
+        f"`{name}` "
+        + " and ".join(
+            describe(name, change, aliases) for change, aliases in changes.items()
+        )
+        for name, changes in moved.items()
+    ]
     parts += [
         f"new `{name}:{version}` digests"
         for name, versions in redigested.items()
@@ -448,6 +467,17 @@ def base_image_bullet(previous_tag: str) -> str | None:
     if not parts:
         return None
     return bullet(f"Refreshed the pinned base images ({', '.join(parts)})")
+
+
+def base_image_bullet(previous_tag: str) -> str | None:
+    """Summarize Dockerfile FROM changes since the previous release.
+
+    Returns:
+        str | None: A CHANGELOG bullet, or None when no pinned image changed.
+    """
+    old = dockerfile_stages(git("show", f"{previous_tag}:{DOCKERFILE}"))
+    new = dockerfile_stages(DOCKERFILE.read_text(encoding="utf-8"))
+    return base_image_changes(old, new)
 
 
 def runtime_packages(lock: str) -> dict[str, str]:
