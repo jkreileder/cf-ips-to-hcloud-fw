@@ -115,3 +115,74 @@ def test_write_outputs_appends_one_line_per_output(
     monkeypatch.setenv("GITHUB_OUTPUT", str(output))
     auto_release.write_outputs(release="true", version="1.2.3")
     assert output.read_text() == "release=true\nversion=1.2.3\n"
+
+
+def stages(
+    builder: str, final: str, uv: str = "0.13.13"
+) -> dict[str, tuple[str, str, str]]:
+    """Build the stage map of a Dockerfile shaped like the repository's.
+
+    Returns:
+        dict[str, tuple[str, str, str]]: Stage name to (image, tag, digest).
+    """
+    return {
+        "uv-tools-trixie": ("astral/uv", f"{uv}-python3.15-trixie", f"sha256:{uv}t"),
+        "uv-tools-alpine": (
+            "astral/uv",
+            f"{uv}-python3.15-alpine3.23",
+            f"sha256:{uv}a",
+        ),
+        "builder": ("python", f"{builder}-trixie", f"sha256:{builder}t"),
+        "final-image": ("python", f"{final}-alpine3.24", f"sha256:{final}a"),
+    }
+
+
+def test_base_image_changes_names_an_image_once_when_all_stages_move(
+    auto_release: ModuleType,
+) -> None:
+    """A version change every stage of an image made needs no stage names."""
+    assert auto_release.base_image_changes(
+        stages("3.15.2", "3.15.2", uv="0.13.10"), stages("3.15.3", "3.15.3")
+    ) == (
+        "- Refreshed the pinned base images (`astral/uv` 0.13.10 → 0.13.13, "
+        "`python` 3.15.2 → 3.15.3)"
+    )
+
+
+def test_base_image_changes_names_the_stages_that_moved_alone(
+    auto_release: ModuleType,
+) -> None:
+    """A build stage that moves ahead of the final image is named as such."""
+    assert auto_release.base_image_changes(
+        stages("3.15.2", "3.15.2"), stages("3.15.3", "3.15.2")
+    ) == (
+        "- Refreshed the pinned base images (`python` 3.15.2 → 3.15.3 in the "
+        "`builder` stage)"
+    )
+
+
+def test_base_image_changes_names_stages_that_move_differently(
+    auto_release: ModuleType,
+) -> None:
+    """Stages of one image that make different changes are told apart."""
+    assert auto_release.base_image_changes(
+        stages("3.15.2", "3.15.1"), stages("3.15.3", "3.15.2")
+    ) == (
+        "- Refreshed the pinned base images (`python` 3.15.2 → 3.15.3 in the "
+        "`builder` stage and 3.15.1 →\n  3.15.2 in the `final-image` stage)"
+    )
+
+
+def test_base_image_changes_reports_new_digests(auto_release: ModuleType) -> None:
+    """A tag that kept its version but changed its digest reads as new digests."""
+    new = stages("3.15.3", "3.15.3")
+    new["final-image"] = (*new["final-image"][:2], "sha256:rebuilt")
+    assert auto_release.base_image_changes(stages("3.15.3", "3.15.3"), new) == (
+        "- Refreshed the pinned base images (new `python:3.15.3` digests)"
+    )
+
+
+def test_base_image_changes_is_none_without_changes(auto_release: ModuleType) -> None:
+    """Identical Dockerfiles produce no bullet."""
+    same = stages("3.15.3", "3.15.3")
+    assert auto_release.base_image_changes(same, dict(same)) is None
