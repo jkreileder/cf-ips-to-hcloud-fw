@@ -3,44 +3,46 @@
 # Tracking issue for clearing this list: #1584. Do not let entries outlive
 # their condition.
 #
-# Every entry below is a CPython CVE whose fix is on main and whose only
-# version grype lists as fixed is a 3.16 release, so `only-fixed` does not
-# filter it. Each is pinned to the interpreter version in the base image:
-# the next Python patch bump either carries the 3.15 backport and the entry
-# goes, or it does not and the pin has to move along with it.
+# Every entry below is a CPython CVE whose only version grype lists as fixed
+# is a 3.16 release, so `only-fixed` does not filter it. Each rule is pinned
+# to one interpreter version, and each CVE has two rules:
+#
+# - 3.15.3 is the interpreter in the base image. The next Python patch bump
+#   either makes the rule unnecessary or the pin has to move along with it.
+# - 3.15.2 is the interpreter in the released `:1` image, which the rescan
+#   and the auto-release scan with this file. Without that rule the CVE
+#   would be reported for `:1` and not for `:main`, and the auto-release
+#   would list it as fixed. REMOVE every 3.15.2 rule once `:1` ships 3.15.3.
+#
+# The entries come in two kinds. For most, 3.15.3 contains the 3.15 backport
+# and only grype's data is behind: the 3.15.3 rule suppresses a false
+# positive. For the rest, the backport postdates 3.15.3 and the rule accepts
+# the finding for the reason given.
 ignore:
   # socket: getaddrinfo() accepts null bytes in host and port and silently
-  # truncates them (CVE-2026-116566, medium). The 3.15 backport
-  # (python/cpython#160925) is merged but postdates 3.15.2.
-  # REMOVE when the base image reaches a 3.15.x release that includes
-  # python/cpython#160925.
+  # truncates them (CVE-2026-116566, medium). 3.15.3 contains the 3.15
+  # backport (python/cpython#160925), which grype's data does not record.
+  # REMOVE when grype lists a 3.15.x fix or the base image leaves 3.15.3.
   - vulnerability: CVE-2026-116566
     package:
       name: python
-      version: 3.15.2
+      version: 3.15.3
       type: binary
-  # http.cookiejar: an expired Set-Cookie deletes a stored cookie without
-  # consulting the cookie policy, so a server can delete another domain's
-  # cookies from a shared jar (CVE-2026-124249, medium). Reachable: requests
-  # (hcloud) and httpx (Cloudflare) store response cookies in a CookieJar.
-  # No impact: each client talks only to its own API host, and neither API
-  # authenticates with cookies. The 3.15 backport (python/cpython#161579) is
-  # merged but postdates 3.15.2.
-  # REMOVE when the base image reaches a 3.15.x release that includes
-  # python/cpython#161579.
-  - vulnerability: CVE-2026-124249
+  - vulnerability: CVE-2026-116566
     package:
       name: python
       version: 3.15.2
       type: binary
   # http.client: response Content-Length and chunk-size parsing accepts
   # non-hex and negative values, which can misframe a response body
-  # (CVE-2026-103995, low). Reachable: requests (hcloud) runs on urllib3,
-  # which builds on http.client. No practical impact: responses come only
-  # from the Hetzner API over verified TLS. The 3.15 backport
-  # (python/cpython#159021) is merged but postdates 3.15.2.
-  # REMOVE when the base image reaches a 3.15.x release that includes
-  # python/cpython#159021.
+  # (CVE-2026-103995, low). 3.15.3 contains the 3.15 backport
+  # (python/cpython#159021), which grype's data does not record.
+  # REMOVE when grype lists a 3.15.x fix or the base image leaves 3.15.3.
+  - vulnerability: CVE-2026-103995
+    package:
+      name: python
+      version: 3.15.3
+      type: binary
   - vulnerability: CVE-2026-103995
     package:
       name: python
@@ -48,10 +50,14 @@ ignore:
       type: binary
   # tarfile/zipfile/gzip CLI: `python -m tarfile` extracting into the current
   # directory can plant a module that shadows the stdlib and runs on a later
-  # error (CVE-2026-115791, medium). The image never runs these CLIs. The
-  # 3.15 backport (python/cpython#161717) is merged but postdates 3.15.2.
-  # REMOVE when the base image reaches a 3.15.x release that includes
-  # python/cpython#161717.
+  # error (CVE-2026-115791, medium). 3.15.3 contains the 3.15 backport
+  # (python/cpython#161717), which grype's data does not record.
+  # REMOVE when grype lists a 3.15.x fix or the base image leaves 3.15.3.
+  - vulnerability: CVE-2026-115791
+    package:
+      name: python
+      version: 3.15.3
+      type: binary
   - vulnerability: CVE-2026-115791
     package:
       name: python
@@ -59,32 +65,29 @@ ignore:
       type: binary
   # imaplib: IMAP4.starttls() keeps plaintext bytes buffered before the
   # handshake and returns them as protected responses (CVE-2026-115559,
-  # medium). Nothing in the image imports imaplib. The 3.15 backport
-  # (python/cpython#161761) is merged but postdates 3.15.2.
-  # REMOVE when the base image reaches a 3.15.x release that includes
-  # python/cpython#161761.
+  # medium). 3.15.3 contains the 3.15 backport (python/cpython#161761), which
+  # grype's data does not record.
+  # REMOVE when grype lists a 3.15.x fix or the base image leaves 3.15.3.
   - vulnerability: CVE-2026-115559
     package:
       name: python
-      version: 3.15.2
+      version: 3.15.3
       type: binary
-  # ssl: get_server_certificate() with ca_certs does not check the
-  # certificate's hostname (CVE-2026-19552, low). Nothing in the image calls
-  # it. The 3.15 backport (python/cpython#161574) is open.
-  # REMOVE when the base image reaches a 3.15.x release that includes
-  # python/cpython#161574.
-  - vulnerability: CVE-2026-19552
+  - vulnerability: CVE-2026-115559
     package:
       name: python
       version: 3.15.2
       type: binary
   # http.cookies: Morsel accepts semicolons in attribute values and emits
   # them verbatim, so a controlled value can relax a Set-Cookie's Domain or
-  # SameSite (CVE-2026-16052, low). Nothing in the image builds cookies with
-  # http.cookies; it only receives API responses. The 3.15 backport
-  # (python/cpython#161894) is merged but postdates 3.15.2.
-  # REMOVE when the base image reaches a 3.15.x release that includes
-  # python/cpython#161894.
+  # SameSite (CVE-2026-16052, low). 3.15.3 contains the 3.15 backport
+  # (python/cpython#161894), which grype's data does not record.
+  # REMOVE when grype lists a 3.15.x fix or the base image leaves 3.15.3.
+  - vulnerability: CVE-2026-16052
+    package:
+      name: python
+      version: 3.15.3
+      type: binary
   - vulnerability: CVE-2026-16052
     package:
       name: python
@@ -92,12 +95,50 @@ ignore:
       type: binary
   # tarfile: the "tar" and "data" extraction filters accept Windows
   # drive-relative member names and link targets such as "C:foo"
-  # (CVE-2026-107784, medium). Windows-only: on Linux such a name is an
-  # ordinary relative path, and the image never extracts archives. The 3.15
-  # backport (python/cpython#161355) is merged but postdates 3.15.2.
-  # REMOVE when the base image reaches a 3.15.x release that includes
-  # python/cpython#161355.
+  # (CVE-2026-107784, medium). 3.15.3 contains the 3.15 backport
+  # (python/cpython#161355), which grype's data does not record.
+  # REMOVE when grype lists a 3.15.x fix or the base image leaves 3.15.3.
   - vulnerability: CVE-2026-107784
+    package:
+      name: python
+      version: 3.15.3
+      type: binary
+  - vulnerability: CVE-2026-107784
+    package:
+      name: python
+      version: 3.15.2
+      type: binary
+  # ssl: get_server_certificate() with ca_certs does not check the
+  # certificate's hostname (CVE-2026-19552, low). Nothing in the image calls
+  # it. The 3.15 backport (python/cpython#161574) is merged but postdates
+  # 3.15.3.
+  # REMOVE when the base image reaches a 3.15.x release that includes
+  # python/cpython#161574.
+  - vulnerability: CVE-2026-19552
+    package:
+      name: python
+      version: 3.15.3
+      type: binary
+  - vulnerability: CVE-2026-19552
+    package:
+      name: python
+      version: 3.15.2
+      type: binary
+  # http.client: a response with several conflicting Content-Length headers
+  # is accepted with one of them chosen arbitrarily, which allows response
+  # splitting when an intermediary frames the response differently
+  # (CVE-2026-147483, medium). Reachable: requests (hcloud) runs on urllib3,
+  # which builds on http.client. No practical impact: responses come only
+  # from the Hetzner API over verified TLS. The 3.15 backport
+  # (python/cpython#163468) is merged but postdates 3.15.3.
+  # REMOVE when the base image reaches a 3.15.x release that includes
+  # python/cpython#163468.
+  - vulnerability: CVE-2026-147483
+    package:
+      name: python
+      version: 3.15.3
+      type: binary
+  - vulnerability: CVE-2026-147483
     package:
       name: python
       version: 3.15.2
