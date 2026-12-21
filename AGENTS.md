@@ -28,10 +28,10 @@
 
 ## Daily Flow
 
-- `make venv` runs `uv sync --group dev --frozen` into `.venv/`; every other
-  target re-syncs when `pyproject.toml` or `uv.lock` changes. The sync checks
-  the locked deps against OSV's malware advisories, so it needs network access;
-  set `UV_MALWARE_CHECK=0` to sync offline.
+- `make venv` runs `uv sync --group dev --frozen` into `.venv/`; `make lint`,
+  `make test` and `make build` re-sync first when `pyproject.toml` or `uv.lock`
+  changes. The sync checks the locked deps against OSV's malware advisories, so
+  it needs network access; set `UV_MALWARE_CHECK=0` to sync offline.
 - `make lint` (ruff check, ruff format --check, ty) → `make test` (pytest,
   coverage ≥95%, writes `coverage.xml` + `htmlcov/`) → `make build` (`uv build`
   into a fresh `dist/`). `make` runs all three; `make check` runs lint + test.
