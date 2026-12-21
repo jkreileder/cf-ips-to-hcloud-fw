@@ -139,10 +139,11 @@ ls dist         # expect a wheel + sdist for the new version
 ### 5b. Optional: spot-check image reproducibility
 
 Only worth doing if someone is actually questioning a release, or if the
-Dockerfile or `uv.lock` changed in ways that could reintroduce a timestamp (the
-last offender was a `uv_cache.json` that `uv pip install` wrote into the
-project's `.dist-info`). There is no CI job for this — deliberately, since the
-check costs two cold builds and nothing downstream depends on the property.
+Dockerfile or `uv.lock` changed in ways that could reintroduce a timestamp (for
+example, the `uv_cache.json` that `uv pip install` writes into the project's
+`.dist-info`, which the Dockerfile deletes after the install). There is no CI
+job for this — deliberately, since the check costs two cold builds and nothing
+downstream depends on the property.
 
 Both builds must be cache-free, or the second one just replays the first's
 layers and proves nothing. Expect this to take a while: each build runs ruff, ty
