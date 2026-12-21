@@ -43,9 +43,8 @@ please make sure to:
 10. Markdown style: When creating or editing Markdown files, aim for a
    maximum line width of 100 characters and wrap prose at sentence
    boundaries where practical. Code blocks, tables, YAML snippets, and
-   long URLs are exceptions and may exceed the limit. We include a
-   100-column editor ruler for Markdown in `.vscode/settings.json` to
-   help match this guideline.
+   long URLs are exceptions and may exceed the limit. The markdownlint
+   pre-commit hook checks this through `.markdownlint.json`.
 
 ## Code of Conduct
 

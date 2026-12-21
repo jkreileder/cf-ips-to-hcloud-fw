@@ -43,8 +43,6 @@ security-scan
 \#*#
 .#*
 
-# VS Code specific (excluding project setup)
-.vscode/*
-!.vscode/extensions.json
-!.vscode/settings.json
+# VS Code
+.vscode
 .qodo
