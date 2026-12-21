@@ -177,3 +177,17 @@ error-on-warning = true
 [tool.ty.rules]
 disjoint-cast = "error"
 missing-type-argument = "error"
+
+# tombi formats this file in editors and is not part of `make lint`. A project
+# config replaces a user's own tombi config, so the ordering rules are turned
+# off here too: tables, keys and array values keep the order they are written in.
+[tool.tombi.format.rules]
+indent-width = 4
+trailing-comment-space-width = 1
+
+[tool.tombi.schema.format.rules]
+array-values-order.enabled = false
+table-keys-order.enabled = false
+
+[tool.tombi.lint.rules]
+tables-out-of-order = "off"
