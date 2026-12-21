@@ -320,7 +320,7 @@ jobs:
         run: |
           set -euo pipefail
           epoch="$(git log -1 --pretty=%ct)"
-          if ! printf '%s' "$epoch" | grep -Eq '^[0-9]+$'; then
+          if ! [[ "$epoch" =~ ^[0-9]+$ ]]; then
             echo "::error::Could not read a commit timestamp for SOURCE_DATE_EPOCH"
             exit 1
           fi

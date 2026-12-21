@@ -168,16 +168,17 @@ jobs:
           if [ "$publishing" != 0 ]; then
             skip "A release is publishing; nothing to do."
           fi
-          latest_tag="$(git tag --list 'v*' --sort=-v:refname \
-            | grep -E -m 1 '^v[0-9]+\.[0-9]+\.[0-9]+$' || true)"
+          latest_tag="$(grep -E -m 1 '^v[0-9]+\.[0-9]+\.[0-9]+$' \
+            < <(git tag --list 'v*' --sort=-v:refname) || true)"
           if [ -z "$latest_tag" ]; then
             echo "::error::No vX.Y.Z release tag found."
             exit 1
           fi
           # A read-only token cannot see draft releases, so a draft and a
           # missing release look the same here: both mean "not published".
-          if ! gh release view "$latest_tag" --json isDraft --jq .isDraft 2>/dev/null \
-            | grep -qx false; then
+          is_draft="$(gh release view "$latest_tag" --json isDraft --jq .isDraft \
+            2>/dev/null || true)"
+          if [ "$is_draft" != false ]; then
             echo "::error::$latest_tag is tagged but its GitHub release is not" \
               "published (a draft, or missing). Finish or recover it first" \
               "(cut-release steps 8b-10)."
@@ -307,7 +308,7 @@ jobs:
           set -euo pipefail
           sha="$(jq -r '.source.target.labels["org.opencontainers.image.revision"] // empty' \
             "$REPORT")"
-          if ! printf '%s' "$sha" | grep -Eq '^[0-9a-f]{40}$'; then
+          if ! [[ "$sha" =~ ^[0-9a-f]{40}$ ]]; then
             echo "::error::The :main image has no commit revision label."
             exit 1
           fi
