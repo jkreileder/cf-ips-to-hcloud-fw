@@ -31,7 +31,7 @@ import sys
 import textwrap
 import time
 import tomllib
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import NoReturn
 
@@ -295,6 +295,46 @@ def load_report(path: Path) -> Report:
             fixed_in=tuple(sorted(fixed_in)),
         )
     return Report(labels={k: str(v) for k, v in labels.items()}, findings=findings)
+
+
+def merge_findings(old: Finding, new: Finding) -> Finding:
+    """Combine two sightings of one vulnerability in one package.
+
+    Returns:
+        Finding: The first sighting with the versions of both.
+    """
+    installed = {*old.installed.split(", "), *new.installed.split(", ")}
+    return replace(
+        old,
+        installed=", ".join(sorted(installed)),
+        fixed_in=tuple(sorted({*old.fixed_in, *new.fixed_in})),
+    )
+
+
+def load_reports(paths: list[Path]) -> Report:
+    """Load one Grype report per platform of an image as a single report.
+
+    A finding on any platform is a finding of the image, so a vulnerability
+    counts as fixed only when no platform has it any more. The reports must
+    come from one build: the tag they scan can move between two scans.
+
+    Returns:
+        Report: The image's labels and the findings of all platforms.
+    """
+    first, *others = [load_report(path) for path in paths]
+    revision = "org.opencontainers.image.revision"
+    findings = dict(first.findings)
+    for other in others:
+        if other.label(revision) != first.label(revision):
+            fail(
+                "the platform reports are from different builds "
+                f"({first.label(revision)!r} and {other.label(revision)!r})"
+            )
+        for key, finding in other.findings.items():
+            findings[key] = (
+                merge_findings(findings[key], finding) if key in findings else finding
+            )
+    return Report(labels=first.labels, findings=findings)
 
 
 def code_list(items: list[str]) -> str:
@@ -562,8 +602,8 @@ def cmd_plan(args: argparse.Namespace) -> None:
     which can trail the highest tag (a burned version, or a rehearsal against
     an older image). The CHANGELOG names that image and diffs against it.
     """
-    released_report = load_report(args.released)
-    candidate_report = load_report(args.candidate)
+    released_report = load_reports(args.released)
+    candidate_report = load_reports(args.candidate)
     shipped = released_report.label("org.opencontainers.image.version")
     if not FINAL_VERSION_RE.fullmatch(shipped):
         fail(f"the released image has no final version label (got {shipped!r})")
@@ -750,7 +790,7 @@ def cmd_verify(args: argparse.Namespace) -> None:
     claims = claimed_fixes(changelog_entry(args.version))
     if not claims:
         fail(f"the v{args.version} CHANGELOG entry claims no security fixes")
-    findings = load_report(args.report).findings
+    findings = load_reports(args.report).findings
     still_there = [
         f"{vuln} in {package}"
         for vuln, package in claims
@@ -951,8 +991,8 @@ def main() -> None:
     sub = parser.add_subparsers(required=True)
 
     plan = sub.add_parser("plan", help="decide whether to release")
-    plan.add_argument("--released", type=Path, required=True)
-    plan.add_argument("--candidate", type=Path, required=True)
+    plan.add_argument("--released", type=Path, nargs="+", required=True)
+    plan.add_argument("--candidate", type=Path, nargs="+", required=True)
     plan.add_argument("--fixed-out", type=Path, required=True)
     plan.set_defaults(func=cmd_plan)
 
@@ -986,7 +1026,9 @@ def main() -> None:
 
     verify = sub.add_parser("verify", help="check a built image for claimed fixes")
     verify.add_argument("--version", required=True)
-    verify.add_argument("--report", type=Path, required=True, help="Grype JSON")
+    verify.add_argument(
+        "--report", type=Path, nargs="+", required=True, help="Grype JSON"
+    )
     verify.set_defaults(func=cmd_verify)
 
     version = sub.add_parser("version", help="print the project version")

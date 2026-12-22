@@ -7,6 +7,7 @@ covered here; the git and gh paths run in the auto-release workflows.
 from __future__ import annotations
 
 import importlib.util
+import json
 import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -186,3 +187,56 @@ def test_base_image_changes_is_none_without_changes(auto_release: ModuleType) ->
     """Identical Dockerfiles produce no bullet."""
     same = stages("3.15.3", "3.15.3")
     assert auto_release.base_image_changes(same, dict(same)) is None
+
+
+def grype_report(
+    path: Path, revision: str, findings: dict[tuple[str, str], str]
+) -> Path:
+    """Write a minimal Grype JSON report.
+
+    Returns:
+        Path: The report file.
+    """
+    labels = {
+        "org.opencontainers.image.revision": revision,
+        "org.opencontainers.image.version": "1.2.3",
+    }
+    matches = [
+        {
+            "vulnerability": {
+                "id": vulnerability,
+                "severity": "High",
+                "fix": {"versions": ["9"]},
+            },
+            "artifact": {"name": package, "version": version},
+        }
+        for (vulnerability, package), version in findings.items()
+    ]
+    report = {"source": {"target": {"labels": labels}}, "matches": matches}
+    path.write_text(json.dumps(report), encoding="utf-8")
+    return path
+
+
+def test_load_reports_keeps_a_finding_of_any_platform(
+    auto_release: ModuleType, tmp_path: Path
+) -> None:
+    """A finding on one platform counts, and shared ones merge their versions."""
+    amd64 = grype_report(tmp_path / "amd64.json", "abc", {("CVE-1", "a"): "1"})
+    arm64 = grype_report(
+        tmp_path / "arm64.json", "abc", {("CVE-1", "a"): "2", ("CVE-2", "b"): "3"}
+    )
+    report = auto_release.load_reports([amd64, arm64])
+    installed = {key: finding.installed for key, finding in report.findings.items()}
+    assert installed == {("CVE-1", "a"): "1, 2", ("CVE-2", "b"): "3"}
+    assert report.label("org.opencontainers.image.version") == "1.2.3"
+
+
+def test_load_reports_rejects_reports_of_different_builds(
+    auto_release: ModuleType, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A tag that moved between the platform scans must not go unnoticed."""
+    amd64 = grype_report(tmp_path / "amd64.json", "abc", {})
+    arm64 = grype_report(tmp_path / "arm64.json", "def", {})
+    with pytest.raises(SystemExit):
+        auto_release.load_reports([amd64, arm64])
+    assert "different builds" in capsys.readouterr().err

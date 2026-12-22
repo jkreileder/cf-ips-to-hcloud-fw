@@ -2,9 +2,24 @@
 
 <!-- markdownlint-disable MD024 -->
 
-## [v1.5.11] – Unreleased
+## [v1.5.12] – Unreleased
 
 - Start new development cycle
+
+## [v1.5.11] – 2026-12-22
+
+- **Security:** Fixed CVE-2025-60876 (medium) in `busybox`, `busybox-binsh` and `ssl_client`, which
+  the v1.5.10 image shipped at 1.37.0-r32 (fixed in 1.37.0-r35)
+- **Security:** Fixed CVE-2026-119586 (high) in `sqlite-libs`, which the v1.5.10 image shipped at
+  3.54.1-r0 (fixed in 3.54.1-r1)
+- **Security:** Fixed CVE-2026-124747 (high) in `busybox`, `busybox-binsh` and `ssl_client`, which
+  the v1.5.10 image shipped at 1.37.0-r32 (fixed in 1.37.0-r35)
+- **Security:** Fixed CVE-2026-38753 (high) in `busybox`, `busybox-binsh` and `ssl_client`, which
+  the v1.5.10 image shipped at 1.37.0-r32 (fixed in 1.37.0-r34)
+- **Security:** Fixed CVE-2026-38754 (high) in `busybox`, `busybox-binsh` and `ssl_client`, which
+  the v1.5.10 image shipped at 1.37.0-r32 (fixed in 1.37.0-r33)
+- **Security:** Fixed CVE-2026-38755 (high) in `busybox`, `busybox-binsh` and `ssl_client`, which
+  the v1.5.10 image shipped at 1.37.0-r32 (fixed in 1.37.0-r35)
 - **Security:** Pull-request builds can no longer push to GHCR. The build job, which runs freshly
   pinned upstream action code from Renovate's pull requests before merge, held a GitHub token with
   package write access; a separate job that pull requests never run now copies the image from
