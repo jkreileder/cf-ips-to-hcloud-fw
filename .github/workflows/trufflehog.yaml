@@ -11,8 +11,13 @@ on:
 permissions:
   contents: read
 
+# A new commit replaces a pull request's running scan. Each pushed commit gets
+# a scan of its own instead: a canceled check counts as a failure of the commit,
+# and that commit can also be the head of main (auto-release-publish.yaml
+# creates the dev-cycle branch there and pushes to it right away).
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: >-
+    ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name == 'push' && github.sha || '' }}
   cancel-in-progress: true
 
 jobs:
