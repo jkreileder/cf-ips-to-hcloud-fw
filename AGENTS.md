@@ -67,6 +67,9 @@
   (Docker Scout + Grype), signs it, and attaches SLSA provenance. `rescan.yaml`
   rescans the released `:1` image daily and after each release; a failed
   rescan starts `auto-release.yaml`.
+- The registry write tokens (`DOCKERHUB_TOKEN`, `QUAY_TOKEN`,
+  `DOCKERHUB_DESCRIPTION_TOKEN`) are secrets of the `registry` environment, which
+  admits only `main` and `v*` tags. A job that uses one must name that environment.
 - Scanner false positives are suppressed per exact package version: OpenVEX
   statements in `.vex/` for Scout, `.grype.yaml` for Grype. Each one records its
   removal condition (`.vex/README.md` for VEX); remove it once that holds.

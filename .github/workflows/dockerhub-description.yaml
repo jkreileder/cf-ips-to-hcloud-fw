@@ -3,7 +3,12 @@ name: Update Docker Hub description
 # Syncs README.md to the Docker Hub repository's full description.
 #
 # Publishes on release (v* tags) so the live description tracks the released
-# README. Use workflow_dispatch to push the current branch's README manually.
+# README. Use workflow_dispatch to push main's README manually.
+#
+# Changing the description takes a Docker Hub token with more rights than
+# pushing images does, so it has a token of its own. That token is a secret of
+# the `registry` environment, which admits only main and v* tags: a dispatch
+# from any other branch fails.
 on:
   workflow_dispatch:
   push:
@@ -22,6 +27,9 @@ jobs:
     name: Update Docker Hub description
     runs-on: ubuntu-26.04
     timeout-minutes: 10
+    environment:
+      name: registry
+      deployment: false
     permissions:
       contents: read
 
@@ -45,6 +53,6 @@ jobs:
         uses: peter-evans/dockerhub-description@1b9a80c056b620d92cedb9d9b5a223409c68ddfa # v5.0.0
         with:
           username: ${{ vars.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          password: ${{ secrets.DOCKERHUB_DESCRIPTION_TOKEN }}
           repository: ${{ vars.DOCKERHUB_USERNAME }}/cf-ips-to-hcloud-fw
           readme-filepath: ./README.md
