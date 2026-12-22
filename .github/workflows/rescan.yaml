@@ -4,7 +4,9 @@ name: Rescan released image
 # advisories land against the released digest afterwards. Rescan the rolling
 # major tag (:1, updated on every release) daily, and right after each
 # release, with the same only-fixed policy and upload SARIF to the Security
-# tab. Unlike the build-time scans this workflow gates nothing, so findings
+# tab. Both platforms are scanned: they are built separately, and `apk upgrade`
+# can leave one behind when Alpine's mirror serves it an older package index.
+# Unlike the build-time scans this workflow gates nothing, so findings
 # are allowed to fail the run — a red run is the notification that a fixable
 # CVE affects the released image, and it starts auto-release.yaml.
 
@@ -143,6 +145,31 @@ jobs:
           sarif_file: sarif.output.json
           category: rescan-scout
 
+      - name: Rescan with Docker Scout (arm64)
+        if: ${{ !cancelled() }}
+        id: docker-scout-cves-arm64
+        uses: docker/scout-action@b265cd48f8a1451d2680815b3e8dc4ed65ee16e7 # v1.30.0
+        with:
+          dockerhub-user: ${{ vars.DOCKERHUB_USERNAME }}
+          dockerhub-password: ${{ secrets.DOCKERHUB_READ_TOKEN }}
+          command: cves
+          image: registry://${{ vars.DOCKERHUB_USERNAME }}/cf-ips-to-hcloud-fw:1
+          platform: linux/arm64
+          only-fixed: true
+          exit-code: true
+          vex-location: .vex
+          vex-author: <jk@blackdown.de>
+          only-vex-affected: true
+          sarif-file: sarif-arm64.output.json
+          organization: ${{ vars.DOCKERHUB_USERNAME }}
+
+      - name: Upload Docker Scout scan result to GitHub Security tab (arm64)
+        if: ${{ !cancelled() }}
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: sarif-arm64.output.json
+          category: rescan-scout-arm64
+
       - name: Rescan with Grype
         if: ${{ !cancelled() }}
         id: grype-scan
@@ -158,3 +185,24 @@ jobs:
         with:
           sarif_file: ${{ steps.grype-scan.outputs.sarif }}
           category: rescan-grype
+
+      # The action has no platform input, but passes Grype's own variable on.
+      # `registry:` keeps Grype from picking up the amd64 image that the scan
+      # above may have left in the local Docker daemon.
+      - name: Rescan with Grype (arm64)
+        if: ${{ !cancelled() }}
+        id: grype-scan-arm64
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        env:
+          GRYPE_PLATFORM: linux/arm64
+        with:
+          image: registry:docker.io/${{ vars.DOCKERHUB_USERNAME }}/cf-ips-to-hcloud-fw:1
+          only-fixed: true
+          add-cpes-if-none: true
+
+      - name: Upload Grype scan result to GitHub Security tab (arm64)
+        if: ${{ !cancelled() && steps.grype-scan-arm64.outputs.sarif != '' }}
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: ${{ steps.grype-scan-arm64.outputs.sarif }}
+          category: rescan-grype-arm64

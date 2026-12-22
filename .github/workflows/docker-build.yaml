@@ -434,6 +434,29 @@ jobs:
         with:
           sarif_file: ${{ steps.grype-scan.outputs.sarif }}
 
+      # Only builds that push have an arm64 image. The platforms are built
+      # separately and can end up with different package versions; see
+      # rescan.yaml, also for the variable and the `registry:` prefix.
+      - name: Scan image with Grype (arm64)
+        if: ${{ github.event_name != 'pull_request' && github.actor != 'dependabot[bot]' }}
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        id: grype-scan-arm64
+        continue-on-error: true
+        env:
+          GRYPE_PLATFORM: linux/arm64
+        with:
+          image: registry:docker.io/${{ vars.DOCKERHUB_USERNAME }}/cf-ips-to-hcloud-fw@${{ steps.build-and-push.outputs.digest }}
+          only-fixed: true
+          add-cpes-if-none: true
+
+      - name: Upload Grype scan result to GitHub Security tab (arm64)
+        if: ${{ github.event_name != 'pull_request' && github.actor != 'dependabot[bot]' }}
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        continue-on-error: true
+        with:
+          sarif_file: ${{ steps.grype-scan-arm64.outputs.sarif }}
+          category: build-grype-arm64
+
   # Copies the image from Docker Hub to GHCR, in a job of its own because the
   # packages: write it needs must not be within reach of a pull-request run
   # (see the header). `imagetools create` with a single index as its source

@@ -224,9 +224,10 @@ jobs:
 
       # The release can contain commits merged after the scan that planned it,
       # so check the image actually built for the tag before publishing: none
-      # of the fixes its CHANGELOG entry claims may still be there. The
-      # images are already pushed by now (no worse than the last release),
-      # but the release stays a draft and the run fails for a person to look.
+      # of the fixes its CHANGELOG entry claims may still be there, on either
+      # platform. The images are already pushed by now (no worse than the last
+      # release), but the release stays a draft and the run fails for a person
+      # to look.
       # Grype reads .grype.yaml from the checkout of the merge commit.
       - name: Scan the release image
         id: scan
@@ -239,15 +240,29 @@ jobs:
           output-format: json
           output-file: ${{ runner.temp }}/release-scan.json
 
+      - name: Scan the release image (arm64)
+        id: scan-arm64
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        env:
+          GRYPE_PLATFORM: linux/arm64
+        with:
+          image: registry:docker.io/${{ vars.DOCKERHUB_USERNAME }}/cf-ips-to-hcloud-fw:${{ steps.version.outputs.version }}
+          only-fixed: false
+          add-cpes-if-none: true
+          fail-build: false
+          output-format: json
+          output-file: ${{ runner.temp }}/release-scan-arm64.json
+
       - name: Verify the claimed fixes
         env:
           VERSION: ${{ steps.version.outputs.version }}
           REPORT: ${{ steps.scan.outputs.json }}
+          REPORT_ARM64: ${{ steps.scan-arm64.outputs.json }}
         shell: bash
         run: |
           set -euo pipefail
           python3 .github/scripts/auto_release.py verify --version "$VERSION" \
-            --report "$REPORT"
+            --report "$REPORT" "$REPORT_ARM64"
 
       # App installation tokens expire after an hour, which the wait above can
       # exceed; the remaining steps get a fresh one.

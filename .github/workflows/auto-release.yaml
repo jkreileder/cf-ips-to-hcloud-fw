@@ -6,14 +6,15 @@ name: Auto-release security fixes
 # schedule as a fallback:
 #
 # 1. Scan the released image (the floating major tag, e.g. :1) with Grype,
-#    only-fixed. Nothing to fix, done.
+#    only-fixed, on both platforms. Nothing to fix on either, done.
 # 2. Rebuild :main through docker.yaml. The final stage runs `apk upgrade`, so
 #    a rebuild picks up Alpine fixes even without a base-image bump. Alpine
 #    can publish a fix at any time after the last push, so the age of :main
 #    says nothing about whether it has the fix; the rebuild always runs.
 # 3. Scan :main and compare. Release only if main clears findings that the
-#    release has. Gating on Grype alone keeps scanner disagreements (Scout
-#    reporting a fix version that does not exist) from triggering releases.
+#    release has, on both platforms. Gating on Grype alone keeps scanner
+#    disagreements (Scout reporting a fix version that does not exist) from
+#    triggering releases.
 # 4. Edit the version files the way the cut-release procedure does, commit
 #    them through the GitHub API as the release App (GitHub signs the commit),
 #    open the PR and enable auto-merge. auto-release-publish.yaml tags the
@@ -228,16 +229,33 @@ jobs:
           output-format: json
           output-file: ${{ runner.temp }}/released.json
 
+      # The platforms are built separately and can end up with different
+      # package versions, see rescan.yaml (also for the `registry:` prefix).
+      - name: Scan released image (arm64)
+        if: ${{ steps.guard.outputs.proceed == 'true' }}
+        id: scan-released-arm64
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        env:
+          GRYPE_PLATFORM: linux/arm64
+        with:
+          image: registry:${{ steps.guard.outputs.released-image }}
+          only-fixed: true
+          add-cpes-if-none: true
+          fail-build: false
+          output-format: json
+          output-file: ${{ runner.temp }}/released-arm64.json
+
       - name: Check released image for fixable findings
         if: ${{ steps.guard.outputs.proceed == 'true' }}
         id: released
         env:
           REPORT: ${{ steps.scan-released.outputs.json }}
+          REPORT_ARM64: ${{ steps.scan-released-arm64.outputs.json }}
         shell: bash
         run: |
           set -euo pipefail
-          count="$(jq '.matches | length' "$REPORT")"
-          echo "Fixable findings in the released image: $count"
+          count="$(jq -s 'map(.matches | length) | add' "$REPORT" "$REPORT_ARM64")"
+          echo "Fixable findings in the released image, both platforms: $count"
           if [ "$count" = 0 ]; then
             echo "fixable=false" >>"$GITHUB_OUTPUT"
             exit 0
@@ -297,7 +315,22 @@ jobs:
           output-format: json
           output-file: ${{ runner.temp }}/candidate.json
 
+      - name: Scan :main (arm64)
+        if: ${{ steps.released.outputs.fixable == 'true' }}
+        id: scan-candidate-arm64
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        env:
+          GRYPE_PLATFORM: linux/arm64
+        with:
+          image: registry:docker.io/${{ env.IMAGE_REPO }}:main
+          only-fixed: false
+          add-cpes-if-none: true
+          fail-build: false
+          output-format: json
+          output-file: ${{ runner.temp }}/candidate-arm64.json
+
       # The scanned :main image names its commit in its OCI revision label.
+      # The plan step refuses reports whose labels name different commits.
       - name: Read scanned commit
         if: ${{ steps.released.outputs.fixable == 'true' }}
         id: candidate
@@ -349,12 +382,15 @@ jobs:
         id: plan
         env:
           RELEASED: ${{ steps.scan-released.outputs.json }}
+          RELEASED_ARM64: ${{ steps.scan-released-arm64.outputs.json }}
           CANDIDATE: ${{ steps.scan-candidate.outputs.json }}
+          CANDIDATE_ARM64: ${{ steps.scan-candidate-arm64.outputs.json }}
         shell: bash
         run: |
           set -euo pipefail
           python3 .github/scripts/auto_release.py plan \
-            --released "$RELEASED" --candidate "$CANDIDATE" \
+            --released "$RELEASED" "$RELEASED_ARM64" \
+            --candidate "$CANDIDATE" "$CANDIDATE_ARM64" \
             --fixed-out "$RUNNER_TEMP/fixed.json"
 
       - name: Apply release edits
