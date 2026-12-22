@@ -5,6 +5,10 @@
 ## [v1.5.11] – Unreleased
 
 - Start new development cycle
+- **Security:** Pull-request builds can no longer push to GHCR. The build job, which runs freshly
+  pinned upstream action code from Renovate's pull requests before merge, held a GitHub token with
+  package write access; a separate job that pull requests never run now copies the image from
+  Docker Hub to GHCR, with the same digest
 
 ## [v1.5.10] – 2026-12-19
 

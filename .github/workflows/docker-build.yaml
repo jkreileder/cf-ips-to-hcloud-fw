@@ -2,7 +2,7 @@ name: Docker build
 
 # Reusable build + attest path for the container image. The buildx build and
 # the GitHub artifact attestation generation live together in this reusable
-# workflow — in two jobs, `build` and `attest` — so the attestations qualify
+# workflow — in the jobs `build`, `ghcr` and `attest` — so they qualify
 # for SLSA Build Level 3: the signed provenance records this workflow file as
 # the signer (its job_workflow_ref), which is per-file, not per-job, so the
 # split keeps it intact and the calling workflow still cannot influence it
@@ -22,7 +22,12 @@ name: Docker build
 # event. DOCKERHUB_READ_TOKEN is a read-only access token for the Docker
 # Scout API and is the only Hub credential a same-repository PR run receives
 # (including Renovate's action bumps, whose freshly pinned upstream commits
-# run here before merge), so that run cannot push to the registry.
+# run here before merge). GHCR has no token of its own to withhold: pushing
+# there takes `packages: write` on the job's GITHUB_TOKEN, and `permissions`
+# cannot depend on the event. So the build job, the only one a pull request
+# runs, does not have that permission, and the `ghcr` job copies the pushed
+# image there afterwards. Together this leaves a pull-request run unable to
+# push to any of the three registries.
 
 on:
   workflow_call:
@@ -44,11 +49,12 @@ jobs:
     timeout-minutes: 45
     permissions:
       contents: read
-      packages: write
+      # No packages: write here, see the header.
       security-events: write
       pull-requests: write
 
-    # The image digest is the only thing the attest job needs from here.
+    # The image digest is the only thing the ghcr and attest jobs need from
+    # here.
     outputs:
       digest: ${{ steps.build-and-push.outputs.digest }}
 
@@ -92,14 +98,12 @@ jobs:
             files.pythonhosted.org:443
             fulcio.sigstore.dev:443
             get.anchore.io:443
-            ghcr.io:443
             github.com:443
             grype.anchore.io:443
             hub.docker.com:443
             index.docker.io:443
             nodejs.org:443
             objects.githubusercontent.com:443
-            pkg-containers.githubusercontent.com:443
             production.cloudflare.docker.com:443
             production.cloudfront.docker.com:443
             pypi.org:443
@@ -225,7 +229,6 @@ jobs:
           images: |
             ${{ vars.DOCKERHUB_USERNAME }}/cf-ips-to-hcloud-fw
             quay.io/${{ vars.QUAY_USERNAME }}/cf-ips-to-hcloud-fw
-            ghcr.io/${{ github.repository_owner }}/cf-ips-to-hcloud-fw
           tags: |
             type=ref,event=branch
             type=ref,event=pr
@@ -240,7 +243,8 @@ jobs:
       # env value would read the same, but any earlier step can rewrite it
       # through GITHUB_ENV, including the third-party actions whose freshly
       # pinned commits a Renovate PR runs here, whereas a step cannot change
-      # the github context. The attest job repeats it for the same reason.
+      # the github context. The ghcr and attest jobs repeat it for the same
+      # reason.
       #
       # Scoped login (requires buildx >= 0.31, pinned below): credentials land
       # in the buildx-only config, not the default docker config, so the
@@ -262,14 +266,6 @@ jobs:
           registry: quay.io
           username: ${{ vars.QUAY_ROBOT }}
           password: ${{ secrets.QUAY_TOKEN }}
-
-      - name: Login to GitHub Container Registry
-        if: ${{ github.event_name != 'pull_request' && github.actor != 'dependabot[bot]' }}
-        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
-        with:
-          registry: ghcr.io
-          username: ${{ github.repository_owner }}
-          password: ${{ secrets.GITHUB_TOKEN }}
 
       # QEMU/binfmt only emulates non-host architectures; skip it (and its Docker
       # Hub pull) unless we actually build multi-arch. Only PR and Dependabot
@@ -438,6 +434,107 @@ jobs:
         with:
           sarif_file: ${{ steps.grype-scan.outputs.sarif }}
 
+  # Copies the image from Docker Hub to GHCR, in a job of its own because the
+  # packages: write it needs must not be within reach of a pull-request run
+  # (see the header). `imagetools create` with a single index as its source
+  # makes a carbon copy, provenance and SBOM manifests included, so GHCR serves
+  # the digest the other two registries have, and the last step checks that.
+  #
+  # The source is the digest from `build`, never a tag, and nothing is rebuilt,
+  # so "Re-run failed jobs" is safe here, on a release tag too.
+  ghcr:
+    name: Publish to GHCR
+    needs: build
+    # Same condition as the attest job, see there.
+    if: ${{ github.event_name != 'pull_request' && github.actor != 'dependabot[bot]' && needs.build.outputs.digest != '' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          disable-sudo: true
+          egress-policy: block
+          # The buildx binary, a Docker Hub pull (both blob stores, see the
+          # build job) and the GHCR push.
+          allowed-endpoints: >
+            api.github.com:443
+            auth.docker.io:443
+            docker-images-prod.6aa30f8b08e16409b46e0173d6de2f56.r2.cloudflarestorage.com:443
+            docker-images-prod.s3.dualstack.us-east-1.amazonaws.com:443
+            ghcr.io:443
+            github.com:443
+            index.docker.io:443
+            objects.githubusercontent.com:443
+            pkg-containers.githubusercontent.com:443
+            production.cloudflare.docker.com:443
+            production.cloudfront.docker.com:443
+            raw.githubusercontent.com:443
+            registry-1.docker.io:443
+            release-assets.githubusercontent.com:443
+
+      # Keep the tag rules in step with the build job's.
+      - name: Docker meta
+        id: docker-meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/cf-ips-to-hcloud-fw
+          tags: |
+            type=ref,event=branch
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=semver,pattern={{major}}
+
+      # Only the pinned buildx binary is needed: imagetools talks to the
+      # registries itself, so the docker driver saves starting BuildKit.
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          driver: docker
+          version: v0.39.1
+          cache-binary: false
+
+      # Adds GHCR to the default docker config and leaves the runner's
+      # embedded Docker Hub pull token there, which the copy reads with.
+      - name: Login to GitHub Container Registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.repository_owner }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Copy the image to GHCR
+        env:
+          SOURCE: docker.io/${{ vars.DOCKERHUB_USERNAME }}/cf-ips-to-hcloud-fw
+          DIGEST: ${{ needs.build.outputs.digest }}
+          TAGS: ${{ steps.docker-meta.outputs.tags }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          args=()
+          while IFS= read -r tag; do
+            [ -n "$tag" ] || continue
+            args+=(--tag "$tag")
+          done <<<"$TAGS"
+          if [ "${#args[@]}" -eq 0 ]; then
+            echo "::error::No GHCR tags to publish"
+            exit 1
+          fi
+          docker buildx imagetools create "${args[@]}" "$SOURCE@$DIGEST"
+          while IFS= read -r tag; do
+            [ -n "$tag" ] || continue
+            copied="$(docker buildx imagetools inspect "$tag" --format '{{.Manifest.Digest}}')"
+            if [ "$copied" != "$DIGEST" ]; then
+              echo "::error::$tag is $copied, expected $DIGEST"
+              exit 1
+            fi
+            echo "$tag@$copied"
+          done <<<"$TAGS"
+
   # Attestation runs in its own job so a transient Sigstore/GitHub failure can
   # be retried with "Re-run failed jobs" without re-running the build. That
   # matters because a rebuild can never reproduce the pushed digest: buildx
@@ -460,7 +557,10 @@ jobs:
   # it just attaches attestations to what is already published.
   attest:
     name: Attest
-    needs: build
+    # ghcr too: the GHCR attestation is pushed next to the image it describes.
+    needs:
+      - build
+      - ghcr
     # The event/actor guard mirrors the build job's push guard; the build
     # job's ref guard is not repeated here and holds only because a refused
     # ref fails `build`, which `needs` turns into a skip of this job. The digest
