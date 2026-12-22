@@ -450,8 +450,8 @@ jobs:
       - name: Upload distribution packages to GitHub Release
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
         run: >-
           gh release upload
           "$TAG" dist/** attestation/multiple.intoto.jsonl
-          --repo '${{ github.repository }}'
