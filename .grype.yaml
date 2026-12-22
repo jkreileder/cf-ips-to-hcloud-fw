@@ -5,14 +5,14 @@
 #
 # Every entry below is a CPython CVE whose only version grype lists as fixed
 # is a 3.16 release, so `only-fixed` does not filter it. Each rule is pinned
-# to one interpreter version, and each CVE has two rules:
+# to 3.15.3, the interpreter in both the base image and the released `:1`
+# image. The next Python patch bump either makes a rule unnecessary or the pin
+# has to move along with it.
 #
-# - 3.15.3 is the interpreter in the base image. The next Python patch bump
-#   either makes the rule unnecessary or the pin has to move along with it.
-# - 3.15.2 is the interpreter in the released `:1` image, which the rescan
-#   and the auto-release scan with this file. Without that rule the CVE
-#   would be reported for `:1` and not for `:main`, and the auto-release
-#   would list it as fixed. REMOVE every 3.15.2 rule once `:1` ships 3.15.3.
+# The rescan and the auto-release scan `:1` with this file too. When a pin
+# moves, keep a second rule for the version `:1` still ships until the next
+# release: without it the CVE would be reported for `:1` and not for `:main`,
+# and the auto-release would list it as fixed.
 #
 # The entries come in two kinds. For most, 3.15.3 contains the 3.15 backport
 # and only grype's data is behind: the 3.15.3 rule suppresses a false
@@ -28,11 +28,6 @@ ignore:
       name: python
       version: 3.15.3
       type: binary
-  - vulnerability: CVE-2026-116566
-    package:
-      name: python
-      version: 3.15.2
-      type: binary
   # http.client: response Content-Length and chunk-size parsing accepts
   # non-hex and negative values, which can misframe a response body
   # (CVE-2026-103995, low). 3.15.3 contains the 3.15 backport
@@ -42,11 +37,6 @@ ignore:
     package:
       name: python
       version: 3.15.3
-      type: binary
-  - vulnerability: CVE-2026-103995
-    package:
-      name: python
-      version: 3.15.2
       type: binary
   # tarfile/zipfile/gzip CLI: `python -m tarfile` extracting into the current
   # directory can plant a module that shadows the stdlib and runs on a later
@@ -58,11 +48,6 @@ ignore:
       name: python
       version: 3.15.3
       type: binary
-  - vulnerability: CVE-2026-115791
-    package:
-      name: python
-      version: 3.15.2
-      type: binary
   # imaplib: IMAP4.starttls() keeps plaintext bytes buffered before the
   # handshake and returns them as protected responses (CVE-2026-115559,
   # medium). 3.15.3 contains the 3.15 backport (python/cpython#161761), which
@@ -72,11 +57,6 @@ ignore:
     package:
       name: python
       version: 3.15.3
-      type: binary
-  - vulnerability: CVE-2026-115559
-    package:
-      name: python
-      version: 3.15.2
       type: binary
   # http.cookies: Morsel accepts semicolons in attribute values and emits
   # them verbatim, so a controlled value can relax a Set-Cookie's Domain or
@@ -88,11 +68,6 @@ ignore:
       name: python
       version: 3.15.3
       type: binary
-  - vulnerability: CVE-2026-16052
-    package:
-      name: python
-      version: 3.15.2
-      type: binary
   # tarfile: the "tar" and "data" extraction filters accept Windows
   # drive-relative member names and link targets such as "C:foo"
   # (CVE-2026-107784, medium). 3.15.3 contains the 3.15 backport
@@ -102,11 +77,6 @@ ignore:
     package:
       name: python
       version: 3.15.3
-      type: binary
-  - vulnerability: CVE-2026-107784
-    package:
-      name: python
-      version: 3.15.2
       type: binary
   # ssl: get_server_certificate() with ca_certs does not check the
   # certificate's hostname (CVE-2026-19552, low). Nothing in the image calls
@@ -118,11 +88,6 @@ ignore:
     package:
       name: python
       version: 3.15.3
-      type: binary
-  - vulnerability: CVE-2026-19552
-    package:
-      name: python
-      version: 3.15.2
       type: binary
   # http.client: a response with several conflicting Content-Length headers
   # is accepted with one of them chosen arbitrarily, which allows response
@@ -137,9 +102,4 @@ ignore:
     package:
       name: python
       version: 3.15.3
-      type: binary
-  - vulnerability: CVE-2026-147483
-    package:
-      name: python
-      version: 3.15.2
       type: binary
