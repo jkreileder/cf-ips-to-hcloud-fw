@@ -242,10 +242,11 @@ gh run view "$run_id" --json jobs --jq '.jobs[] | "\(.name): \(.conclusion)"'
 
 - **`Build` failed before/at `Build and push`** — nothing was published. Re-running
   the whole workflow is safe.
-- **`Build` succeeded and `Attest` failed** (a Sigstore or GitHub blip is the
-  common case) — use **"Re-run failed jobs"**, which re-runs only `Attest`. That
-  job consumes `needs.build.outputs.digest` and never pushes an image, which is
-  exactly why it is a separate job.
+- **`Build` succeeded and `Publish to GHCR` or `Attest` failed** (a registry,
+  Sigstore or GitHub blip is the common case) — use **"Re-run failed jobs"**, which
+  leaves `Build` alone. Both jobs consume `needs.build.outputs.digest` and build
+  nothing: the first copies that digest from Docker Hub to GHCR, the second attests
+  it. If the copy failed, `Attest` was skipped and runs after it.
 
   ```bash
   gh run rerun "$run_id" --failed
@@ -254,7 +255,7 @@ gh run view "$run_id" --json jobs --jq '.jobs[] | "\(.name): \(.conclusion)"'
   Ignore `gh run rerun --help`, which describes `--failed` as "including
   dependencies" — the REST endpoint it calls re-runs "all of the failed jobs and
   their **dependent** jobs", i.e. downstream, not upstream. A successful `Build`
-  is not re-run, and `Attest` still reads its `outputs.digest` from that attempt.
+  is not re-run, and both jobs still read its `outputs.digest` from that attempt.
 
 - **`Build` failed *after* the push step** — that version is burned. Do not retag,
   do not delete the tag, do not re-run. Cut the next patch instead. This includes
