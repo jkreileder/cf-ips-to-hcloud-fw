@@ -16,6 +16,11 @@ name: Docker build
 # access to them) can still call this workflow; every step that needs a
 # write credential is guarded to non-PR, non-Dependabot events.
 #
+# DOCKERHUB_TOKEN and QUAY_TOKEN are secrets of the `registry` environment,
+# which admits only main and v* tags, so a workflow pushed to any other branch
+# cannot read them. The jobs that push name that environment themselves; a
+# calling job cannot.
+#
 # Two Docker Hub tokens: DOCKERHUB_TOKEN can push and is used only by the
 # push-scoped buildx login and the attest job, which never run on
 # pull_request; docker.yaml does not even forward it (or QUAY_TOKEN) on that
@@ -47,6 +52,11 @@ jobs:
     name: Build
     runs-on: ubuntu-26.04
     timeout-minutes: 45
+    # Holds the push tokens; see the header. An empty name means no
+    # environment: a pull request's ref is not admitted, and needs no token.
+    environment:
+      name: ${{ github.event_name != 'pull_request' && github.actor != 'dependabot[bot]' && 'registry' || '' }}
+      deployment: false
     permissions:
       contents: read
       # No packages: write here, see the header.
@@ -593,6 +603,9 @@ jobs:
     if: ${{ github.event_name != 'pull_request' && github.actor != 'dependabot[bot]' && needs.build.outputs.digest != '' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 15
+    environment:
+      name: registry
+      deployment: false
     permissions:
       contents: read
       packages: write
