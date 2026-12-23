@@ -107,6 +107,7 @@ extend-select = [
     "COM",
     "D",
     "DOC",
+    "DTZ",
     "E",
     "EM",
     "commented-out-code",
@@ -116,8 +117,10 @@ extend-select = [
     "FBT",
     "FLY",
     "FURB",
+    "G",
     "I",
     "ICN",
+    "INP",
     "ISC",
     "LOG",
     "N",
@@ -149,12 +152,21 @@ ignore = [
     "multiline-docstring-summary-on-first-line",
     "missing-blank-line-after-last-docstring-section",
     "root-logger-call",
+    "logging-f-string",
 ]
 
 [tool.ruff.lint.per-file-ignores]
 # Tests may exercise module-private helpers directly: assert (S101), access
-# private members (SLF001), and import private names (PLC2701).
-"tests/*" = ["assert", "private-member-access", "import-private-name"]
+# private members (SLF001), and import private names (PLC2701). The directory is
+# not a package (INP001).
+"tests/*" = [
+    "assert",
+    "private-member-access",
+    "import-private-name",
+    "implicit-namespace-package",
+]
+# Scripts are run by path, not imported as a package (INP001).
+".github/scripts/*" = ["implicit-namespace-package"]
 # config.py intentionally uses os-level file APIs (os.path.exists, os.stat via
 # _os_stat, builtins.open) so tests can patch them; the _os_stat indirection
 # also avoids intercepting the Python 3.14 coverage tracer's own os.stat calls.
