@@ -4,7 +4,7 @@
 FROM --platform=$BUILDPLATFORM docker.io/astral/uv:0.13.13-python3.15-trixie@sha256:9c7e8feb6df4f64a2974e530a42e908cb69922c727390ba9871b05523f720029 AS uv-tools-trixie
 FROM docker.io/astral/uv:0.13.13-python3.15-alpine3.23@sha256:ab3e3944a479337f8ce4545ee36e8843b287a00062b305417c764efbc7c338e9 AS uv-tools-alpine
 
-FROM --platform=$BUILDPLATFORM docker.io/library/python:3.15.3-trixie@sha256:4150102bd245c4ac13cad52d3ab4f6e9ecfc725283a6b3775fcb00a6934fdeeb AS builder
+FROM --platform=$BUILDPLATFORM docker.io/library/python:3.15.3-trixie@sha256:75ff2c421ef26d5a83ea3bfa5296d8fb66942745325809744f930547dc74067d AS builder
 
 WORKDIR /usr/src/app
 
