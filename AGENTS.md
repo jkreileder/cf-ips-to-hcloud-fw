@@ -56,7 +56,8 @@
   pulls (base images, the `# syntax=` frontend, the SBOM generator) must come
   from its allowlisted repositories and be pinned by digest. A new image
   repository must be added there. CI tooling images (binfmt, the BuildKit
-  driver) are outside it.
+  driver) are outside it. `Dockerfile_test.rego` tests it: run
+  `docker buildx policy test .` after changing the policy.
 
 ## CI & Quality Gates
 
