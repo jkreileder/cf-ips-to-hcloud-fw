@@ -77,7 +77,8 @@
 - An issue that only reminds us to undo a workaround once an upstream condition
   holds (#1584, #1512) gets the `tracking` label, so it doesn't read as a bug.
 - Also: CodeQL, dependency review, Scorecard, TruffleHog, pre-commit, PR-title
-  check, uv dependency submission, Docker Hub description sync.
+  check, Docker Hub description sync. GitHub's own Dependabot graph job feeds
+  `uv.lock` to the dependency graph; a user-submitted snapshot would override it.
 - `auto-release.yaml` opens a release PR (as a GitHub App, auto-merge on) when
   a rebuilt `:main` image fixes Grype findings that the released `:1` image
   still has; `auto-release-publish.yaml` tags the merged commit, waits for the
