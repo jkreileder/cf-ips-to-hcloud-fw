@@ -61,8 +61,8 @@
 ## CI & Quality Gates
 
 - `python-package.yaml` runs uv sync / lint / test / build on CPython 3.11–3.15,
-  uploads coverage, and builds the attested release dist via
-  `build-and-attest-dist.yaml`.
+  writes test totals to the run summary, uploads coverage and test results to
+  Codecov, and builds the attested release dist via `build-and-attest-dist.yaml`.
 - `docker.yaml` builds the multi-arch image via `docker-build.yaml`, scans it
   (Docker Scout + Grype), signs it, and attaches SLSA provenance. `rescan.yaml`
   rescans the released `:1` image daily and after each release; a failed
@@ -77,8 +77,7 @@
 - An issue that only reminds us to undo a workaround once an upstream condition
   holds (#1584, #1512) gets the `tracking` label, so it doesn't read as a bug.
 - Also: CodeQL, dependency review, Scorecard, TruffleHog, pre-commit, PR-title
-  check, pytest result publication, uv dependency submission, Docker Hub
-  description sync.
+  check, uv dependency submission, Docker Hub description sync.
 - `auto-release.yaml` opens a release PR (as a GitHub App, auto-merge on) when
   a rebuilt `:main` image fixes Grype findings that the released `:1` image
   still has; `auto-release-publish.yaml` tags the merged commit, waits for the

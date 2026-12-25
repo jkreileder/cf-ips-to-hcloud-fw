@@ -80,7 +80,7 @@ dev = [
 
 [tool.pytest]
 pythonpath = ["src", "tests"]
-junit_family = "xunit1" # required by https://github.com/EnricoMi/publish-unit-test-result-action
+junit_family = "xunit1" # gives readable test names in Codecov Test Analytics
 addopts = [
     "--junit-xml=test-results.xml",
     "--cov=src",
