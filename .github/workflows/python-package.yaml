@@ -88,26 +88,37 @@ jobs:
       - name: Type check (ty)
         run: uv run --no-sync ty check --output-format=github
 
+      # shell: bash turns on pipefail, so tee does not hide a pytest failure.
       - name: Test
-        run: uv run --no-sync pytest
+        shell: bash
+        run: uv run --no-sync pytest | tee "$RUNNER_TEMP/pytest.log"
 
-      - name: Upload test results
+      # Failed tests and the totals line go to the run's summary page, which
+      # needs no write permissions and so works for fork PRs too.
+      - name: Summarize test results
+        if: always()
+        shell: bash
+        env:
+          PYTHON_VERSION: ${{ matrix.python-version }}
+        run: |
+          log="$RUNNER_TEMP/pytest.log"
+          [[ -f "$log" ]] || exit 0
+          {
+            echo "### Python $PYTHON_VERSION"
+            echo '```text'
+            grep -E '^(FAILED|ERROR|FAIL) |^ERROR: |^=+ .* in [0-9.]+s' "$log" \
+              || echo "pytest did not finish; see the job log."
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload test and coverage reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: test-results-${{ matrix.python-version }}
-          path: test-results.xml
-          retention-days: 14
-
-      # Separate artifact from test-results-*: publish-test-results.yaml feeds
-      # every XML in test-results-* to the JUnit publisher, which must not see
-      # the Cobertura coverage report.
-      - name: Upload coverage report
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: coverage-${{ matrix.python-version }}
-          path: coverage.xml
+          name: test-reports-${{ matrix.python-version }}
+          path: |
+            coverage.xml
+            test-results.xml
           retention-days: 14
 
   package-check:
@@ -211,20 +222,14 @@ jobs:
         with:
           persist-credentials: false
 
-      # continue-on-error: the artifacts don't exist when the build job died
+      # continue-on-error: the artifact doesn't exist when the test job died
       # before pytest (lint/type-check failure); the codecov steps then warn
-      # about the missing files instead of failing, as they did in-job.
-      - name: Download test results
+      # about the missing files instead of failing.
+      - name: Download test and coverage reports
         continue-on-error: true
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: test-results-${{ matrix.python-version }}
-
-      - name: Download coverage report
-        continue-on-error: true
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: coverage-${{ matrix.python-version }}
+          name: test-reports-${{ matrix.python-version }}
 
       - name: Upload test results to Codecov
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1

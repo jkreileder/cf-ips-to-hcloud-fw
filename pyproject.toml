@@ -74,13 +74,14 @@ PyPI = "https://pypi.org/project/cf-ips-to-hcloud-fw/"
 dev = [
     "hypothesis>=6.170.27",
     "pytest-cov>=7.1.0",
+    "pytest-github-actions-annotate-failures>=0.4.3",
     "ruff>=0.17.7",
     "ty>=1.0.0",
 ]
 
 [tool.pytest]
 pythonpath = ["src", "tests"]
-junit_family = "xunit1" # required by https://github.com/EnricoMi/publish-unit-test-result-action
+junit_family = "xunit1" # gives readable test names in Codecov Test Analytics
 addopts = [
     "--junit-xml=test-results.xml",
     "--cov=src",
