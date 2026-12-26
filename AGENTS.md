@@ -55,9 +55,12 @@
 - `Dockerfile.rego` is a buildx build policy: every image the Dockerfile build
   pulls (base images, the `# syntax=` frontend, the SBOM generator) must come
   from its allowlisted repositories and be pinned by digest. A new image
-  repository must be added there. CI tooling images (binfmt, the BuildKit
-  driver) are outside it. `Dockerfile_test.rego` tests it: run
-  `docker buildx policy test .` after changing the policy.
+  repository must be added there. The frontend must also be signed by Docker's
+  builder, and so must BuildKit and binfmt, which `docker-build.yaml` checks
+  against the policy before starting them. That workflow verifies the uv images
+  with `gh attestation verify`; the Python images and the SBOM generator have no
+  signature to check. `Dockerfile_test.rego` tests the policy: run
+  `docker buildx policy test .` after changing it.
 
 ## CI & Quality Gates
 

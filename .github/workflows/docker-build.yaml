@@ -71,7 +71,12 @@ jobs:
     # The SBOM generator is an image the build pulls, so the build policy
     # check below resolves it too. Defined once here for that check and the
     # push build; Renovate's custom manager updates it in place.
+    #
+    # BuildKit and binfmt are not pulled by the build but run it, so they are
+    # pinned the same way and checked against the policy before they start.
     env:
+      BINFMT: tonistiigi/binfmt:qemu-v10.2.3-68@sha256:400a4873b838d1b89194d982c45e5fb3cda4593fbfd7e08a02e76b03b21166f0
+      BUILDKIT: image=moby/buildkit:v0.35.2@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c
       SBOM_GENERATOR: generator=docker/scout-sbom-indexer:1.30.0@sha256:ab0fe648b2e40a84a3aa14fb06186ffae5e04891659e28defe95575ab147610a
 
     steps:
@@ -190,6 +195,10 @@ jobs:
       # any match let an unpinned `docker.io/astral/uv:latest` ride along
       # unverified beside a pinned one — the first needs a deliberate edit, the
       # second only a careless one. Both now fail the build.
+      #
+      # The signer is uv's image publishing workflow on its main branch. uv
+      # does not publish images from release tags, so this does not show which
+      # release an image is.
       - name: Verify uv base image provenance
         env:
           GH_TOKEN: ${{ github.token }}
@@ -227,7 +236,10 @@ jobs:
             [ -n "$image" ] || continue
             echo "::group::verify $image"
             gh attestation verify "oci://$image" \
-              --owner astral-sh \
+              --repo astral-sh/uv \
+              --signer-workflow astral-sh/uv/.github/workflows/publish-docker-image.yml \
+              --source-ref refs/heads/main \
+              --deny-self-hosted-runners \
               --predicate-type https://slsa.dev/provenance/v1
             echo "::endgroup::"
           done < <(printf '%s' "$refs" | sort -u)
@@ -277,6 +289,31 @@ jobs:
           username: ${{ vars.QUAY_ROBOT }}
           password: ${{ secrets.QUAY_TOKEN }}
 
+      # The docker driver starts no BuildKit container, so the images that run
+      # the build can be checked through the runner's Docker daemon first.
+      - name: Set up Docker Buildx for the policy
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1 # zizmor: ignore[cache-poisoning]
+        with:
+          driver: docker
+          version: v0.39.1
+          cache-binary: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+      # The checks below only show that the policy accepts the images in use;
+      # these tests (Dockerfile_test.rego) show that it rejects everything else.
+      - name: Test build policy
+        run: docker buildx policy test .
+
+      # Pull requests check binfmt too, although only publishing builds run it:
+      # Renovate merges its updates on the strength of the pull request's checks.
+      - name: Verify the signatures of BuildKit and binfmt
+        shell: bash
+        run: |
+          set -euo pipefail
+          for image in "${BUILDKIT#image=}" "$BINFMT"; do
+            docker buildx policy eval --platform linux/amd64 "docker-image://docker.io/$image"
+            echo "Verified $image"
+          done
+
       # QEMU/binfmt only emulates non-host architectures; skip it (and its Docker
       # Hub pull) unless we actually build multi-arch. Only PR and Dependabot
       # builds are single-arch amd64; main and tag pushes build (and publish)
@@ -285,13 +322,12 @@ jobs:
         if: ${{ github.event_name != 'pull_request' && github.actor != 'dependabot[bot]' }}
         uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
         with:
-          image: tonistiigi/binfmt:qemu-v10.2.3-68@sha256:400a4873b838d1b89194d982c45e5fb3cda4593fbfd7e08a02e76b03b21166f0
-          # Pull the binfmt image fresh on tag builds: the gha image cache is
-          # keyed by repo+tag only and docker-loads the tarball without checking
-          # it against the digest pin above — only a real pull enforces the pin.
-          # Keep the cache for main builds (branch-isolated scope, same trust
-          # argument as the layer cache below).
-          cache-image: ${{ !startsWith(github.ref, 'refs/tags/') }}
+          image: ${{ env.BINFMT }}
+          # Always pull the binfmt image fresh: the gha image cache is keyed by
+          # repo+tag only and docker-loads the tarball without checking it
+          # against the digest pin, so what runs might not be the image whose
+          # signature was verified above.
+          cache-image: false
 
       # Release (tag) builds run cache-free for a hermetic commit→image chain,
       # mirroring the Python workflow. main/PR builds keep the gha cache for
@@ -301,17 +337,12 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1 # zizmor: ignore[cache-poisoning]
         with:
-          driver-opts: image=moby/buildkit:v0.35.2@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c
+          driver-opts: ${{ env.BUILDKIT }}
           version: v0.39.1
           # Fetch the buildx binary fresh from the pinned release on tag builds
           # instead of restoring it from the gha cache (hermetic; the binary is
           # the builder itself). Keep the cache for main/PR speed.
           cache-binary: ${{ !startsWith(github.ref, 'refs/tags/') }}
-
-      # The check below only shows that the policy accepts the images in use;
-      # these tests (Dockerfile_test.rego) show that it rejects everything else.
-      - name: Test build policy
-        run: docker buildx policy test .
 
       # Buildx loads Dockerfile.rego by itself, but skips it silently when it
       # can't, and build-push-action has no input for --policy strict=true.
