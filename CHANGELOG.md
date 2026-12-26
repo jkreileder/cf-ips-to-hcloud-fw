@@ -5,9 +5,9 @@
 ## [v1.5.12] – Unreleased
 
 - Start new development cycle
-- **Security:** The image build now verifies who signed the BuildKit, binfmt and Dockerfile frontend
-  images before using them, and accepts uv images only from uv's own publishing workflow. A digest
-  pin alone does not show who published an image
+- **Security:** The CI build of the image now verifies who signed the BuildKit, binfmt and
+  Dockerfile frontend images before using them, and accepts uv images only from uv's own publishing
+  workflow. A digest pin alone does not show who published an image
 
 ## [v1.5.11] – 2026-12-22
 
