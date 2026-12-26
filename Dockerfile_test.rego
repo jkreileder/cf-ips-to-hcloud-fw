@@ -38,3 +38,77 @@ test_denies_git_repository if {
 	not result.allow
 	count(result.deny_msg) == 1
 }
+
+# The denied signatures below differ from an allowed one in a single field each.
+
+test_allows_signed_frontend if {
+	decision.allow with input as {"image": {"ref": "docker.io/docker/dockerfile:1", "fullRepo": "docker.io/docker/dockerfile", "tag": "1", "isCanonical": true, "signatures": [{"kind": "docker-github-builder", "signer": {"issuer": "https://token.actions.githubusercontent.com", "buildSignerURI": "https://github.com/docker/github-builder/.github/workflows/bake.yml@0123", "runnerEnvironment": "github-hosted", "sourceRepositoryRef": "refs/tags/dockerfile/1", "sourceRepositoryURI": "https://github.com/moby/buildkit"}}]}}
+}
+
+test_allows_signed_buildkit if {
+	decision.allow with input as {"image": {"ref": "docker.io/moby/buildkit:v1", "fullRepo": "docker.io/moby/buildkit", "tag": "v1", "isCanonical": true, "signatures": [{"kind": "docker-github-builder", "signer": {"issuer": "https://token.actions.githubusercontent.com", "buildSignerURI": "https://github.com/docker/github-builder/.github/workflows/bake.yml@0123", "runnerEnvironment": "github-hosted", "sourceRepositoryRef": "refs/tags/v1", "sourceRepositoryURI": "https://github.com/moby/buildkit"}}]}}
+}
+
+test_allows_signed_binfmt if {
+	decision.allow with input as {"image": {"ref": "docker.io/tonistiigi/binfmt:qemu-v1", "fullRepo": "docker.io/tonistiigi/binfmt", "tag": "qemu-v1", "isCanonical": true, "signatures": [{"kind": "docker-github-builder", "signer": {"issuer": "https://token.actions.githubusercontent.com", "buildSignerURI": "https://github.com/docker/github-builder/.github/workflows/bake.yml@0123", "runnerEnvironment": "github-hosted", "sourceRepositoryRef": "refs/heads/master", "sourceRepositoryURI": "https://github.com/tonistiigi/binfmt"}}]}}
+}
+
+test_denies_unsigned_image if {
+	result := decision with input as {"image": {"ref": "docker.io/docker/dockerfile:1", "fullRepo": "docker.io/docker/dockerfile", "tag": "1", "isCanonical": true}}
+	not result.allow
+	result.deny_msg == {"image docker.io/docker/dockerfile:1 is not signed by Docker's builder for the expected ref of https://github.com/moby/buildkit"}
+}
+
+test_denies_signature_for_other_source if {
+	result := decision with input as {"image": {"ref": "docker.io/docker/dockerfile:1", "fullRepo": "docker.io/docker/dockerfile", "tag": "1", "isCanonical": true, "signatures": [{"kind": "docker-github-builder", "signer": {"issuer": "https://token.actions.githubusercontent.com", "buildSignerURI": "https://github.com/docker/github-builder/.github/workflows/bake.yml@0123", "runnerEnvironment": "github-hosted", "sourceRepositoryRef": "refs/tags/dockerfile/1", "sourceRepositoryURI": "https://github.com/tonistiigi/binfmt"}}]}}
+	not result.allow
+	result.deny_msg == {"image docker.io/docker/dockerfile:1 is not signed by Docker's builder for the expected ref of https://github.com/moby/buildkit"}
+}
+
+test_denies_signature_for_branch_build if {
+	result := decision with input as {"image": {"ref": "docker.io/docker/dockerfile:1", "fullRepo": "docker.io/docker/dockerfile", "tag": "1", "isCanonical": true, "signatures": [{"kind": "docker-github-builder", "signer": {"issuer": "https://token.actions.githubusercontent.com", "buildSignerURI": "https://github.com/docker/github-builder/.github/workflows/bake.yml@0123", "runnerEnvironment": "github-hosted", "sourceRepositoryRef": "refs/heads/master", "sourceRepositoryURI": "https://github.com/moby/buildkit"}}]}}
+	not result.allow
+	result.deny_msg == {"image docker.io/docker/dockerfile:1 is not signed by Docker's builder for the expected ref of https://github.com/moby/buildkit"}
+}
+
+test_denies_signature_for_other_release if {
+	result := decision with input as {"image": {"ref": "docker.io/docker/dockerfile:1", "fullRepo": "docker.io/docker/dockerfile", "tag": "1", "isCanonical": true, "signatures": [{"kind": "docker-github-builder", "signer": {"issuer": "https://token.actions.githubusercontent.com", "buildSignerURI": "https://github.com/docker/github-builder/.github/workflows/bake.yml@0123", "runnerEnvironment": "github-hosted", "sourceRepositoryRef": "refs/tags/dockerfile/2", "sourceRepositoryURI": "https://github.com/moby/buildkit"}}]}}
+	not result.allow
+	result.deny_msg == {"image docker.io/docker/dockerfile:1 is not signed by Docker's builder for the expected ref of https://github.com/moby/buildkit"}
+}
+
+test_denies_signature_of_other_kind if {
+	result := decision with input as {"image": {"ref": "docker.io/docker/dockerfile:1", "fullRepo": "docker.io/docker/dockerfile", "tag": "1", "isCanonical": true, "signatures": [{"kind": "self-signed", "signer": {"issuer": "https://token.actions.githubusercontent.com", "buildSignerURI": "https://github.com/docker/github-builder/.github/workflows/bake.yml@0123", "runnerEnvironment": "github-hosted", "sourceRepositoryRef": "refs/tags/dockerfile/1", "sourceRepositoryURI": "https://github.com/moby/buildkit"}}]}}
+	not result.allow
+	result.deny_msg == {"image docker.io/docker/dockerfile:1 is not signed by Docker's builder for the expected ref of https://github.com/moby/buildkit"}
+}
+
+test_denies_signature_from_other_issuer if {
+	result := decision with input as {"image": {"ref": "docker.io/docker/dockerfile:1", "fullRepo": "docker.io/docker/dockerfile", "tag": "1", "isCanonical": true, "signatures": [{"kind": "docker-github-builder", "signer": {"issuer": "https://accounts.google.com", "buildSignerURI": "https://github.com/docker/github-builder/.github/workflows/bake.yml@0123", "runnerEnvironment": "github-hosted", "sourceRepositoryRef": "refs/tags/dockerfile/1", "sourceRepositoryURI": "https://github.com/moby/buildkit"}}]}}
+	not result.allow
+	result.deny_msg == {"image docker.io/docker/dockerfile:1 is not signed by Docker's builder for the expected ref of https://github.com/moby/buildkit"}
+}
+
+test_denies_signature_from_other_builder if {
+	result := decision with input as {"image": {"ref": "docker.io/docker/dockerfile:1", "fullRepo": "docker.io/docker/dockerfile", "tag": "1", "isCanonical": true, "signatures": [{"kind": "docker-github-builder", "signer": {"issuer": "https://token.actions.githubusercontent.com", "buildSignerURI": "https://github.com/moby/buildkit/.github/workflows/buildkit.yml@0123", "runnerEnvironment": "github-hosted", "sourceRepositoryRef": "refs/tags/dockerfile/1", "sourceRepositoryURI": "https://github.com/moby/buildkit"}}]}}
+	not result.allow
+	result.deny_msg == {"image docker.io/docker/dockerfile:1 is not signed by Docker's builder for the expected ref of https://github.com/moby/buildkit"}
+}
+
+test_denies_signature_from_self_hosted_runner if {
+	result := decision with input as {"image": {"ref": "docker.io/docker/dockerfile:1", "fullRepo": "docker.io/docker/dockerfile", "tag": "1", "isCanonical": true, "signatures": [{"kind": "docker-github-builder", "signer": {"issuer": "https://token.actions.githubusercontent.com", "buildSignerURI": "https://github.com/docker/github-builder/.github/workflows/bake.yml@0123", "runnerEnvironment": "self-hosted", "sourceRepositoryRef": "refs/tags/dockerfile/1", "sourceRepositoryURI": "https://github.com/moby/buildkit"}}]}}
+	not result.allow
+	result.deny_msg == {"image docker.io/docker/dockerfile:1 is not signed by Docker's builder for the expected ref of https://github.com/moby/buildkit"}
+}
+
+test_denies_binfmt_from_other_branch if {
+	result := decision with input as {"image": {"ref": "docker.io/tonistiigi/binfmt:qemu-v1", "fullRepo": "docker.io/tonistiigi/binfmt", "tag": "qemu-v1", "isCanonical": true, "signatures": [{"kind": "docker-github-builder", "signer": {"issuer": "https://token.actions.githubusercontent.com", "buildSignerURI": "https://github.com/docker/github-builder/.github/workflows/bake.yml@0123", "runnerEnvironment": "github-hosted", "sourceRepositoryRef": "refs/heads/test", "sourceRepositoryURI": "https://github.com/tonistiigi/binfmt"}}]}}
+	not result.allow
+	result.deny_msg == {"image docker.io/tonistiigi/binfmt:qemu-v1 is not signed by Docker's builder for the expected ref of https://github.com/tonistiigi/binfmt"}
+}
+
+test_denies_signed_image_without_digest if {
+	result := decision with input as {"image": {"ref": "docker.io/docker/dockerfile:1", "fullRepo": "docker.io/docker/dockerfile", "tag": "1", "isCanonical": false, "signatures": [{"kind": "docker-github-builder", "signer": {"issuer": "https://token.actions.githubusercontent.com", "buildSignerURI": "https://github.com/docker/github-builder/.github/workflows/bake.yml@0123", "runnerEnvironment": "github-hosted", "sourceRepositoryRef": "refs/tags/dockerfile/1", "sourceRepositoryURI": "https://github.com/moby/buildkit"}}]}}
+	not result.allow
+	result.deny_msg == {"image docker.io/docker/dockerfile:1 is not pinned by digest"}
+}

@@ -21,7 +21,7 @@
                 ".github/workflows/docker-build.yaml"
             ],
             "matchStrings": [
-                "image: (?<depName>tonistiigi/binfmt):(?<currentValue>qemu-v[^@\\s]+)@(?<currentDigest>sha256:[a-f0-9]+)"
+                "BINFMT: (?<depName>tonistiigi/binfmt):(?<currentValue>qemu-v[^@\\s]+)@(?<currentDigest>sha256:[a-f0-9]+)"
             ],
             "versioningTemplate": "regex:^qemu-v(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)(-(?<build>\\d+))?$"
         },
