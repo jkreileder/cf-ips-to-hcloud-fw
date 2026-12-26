@@ -1,0 +1,164 @@
+name: Check Docker Scout for Alpine 3.25 data
+
+# Docker Scout reports no Alpine package CVEs at all for Alpine 3.25 images.
+# The final image stays on Alpine 3.24 until it does: on 3.25 a clean Scout
+# result would mean nothing. This scans an old 3.25 image with known, fixable
+# Alpine CVEs and comments on the tracking issue (#1584) once Scout reports
+# one of them.
+#
+# Delete this workflow when the Dockerfile moves to Alpine 3.25.
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "43 6 * * 1"
+  # Shows that a change to this file still scans; never comments.
+  pull_request:
+    paths:
+      - ".github/workflows/scout-alpine-check.yaml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  scan:
+    name: Scan an unpatched Alpine 3.25 image
+    # Fork and Dependabot runs have no Docker Hub token.
+    if: ${{ (github.event_name != 'pull_request' || !github.event.pull_request.head.repo.fork) && github.actor != 'dependabot[bot]' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      cves: ${{ steps.evaluate.outputs.cves }}
+
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          disable-sudo: true
+          egress-policy: block
+          # The Scout part of the rescan.yaml allowlist; see there.
+          allowed-endpoints: >
+            api.dso.docker.com:443
+            api.github.com:443
+            api.scout.docker.com:443
+            auth.docker.io:443
+            d2glxqk2uabbnd.cloudfront.net:443
+            d5l0dvt14r5h8.cloudfront.net:443
+            docker-images-prod.6aa30f8b08e16409b46e0173d6de2f56.r2.cloudflarestorage.com:443
+            docker-images-prod.s3.dualstack.us-east-1.amazonaws.com:443
+            github.com:443
+            hub.docker.com:443
+            index.docker.io:443
+            objects.githubusercontent.com:443
+            production.cloudflare.docker.com:443
+            production.cloudfront.docker.com:443
+            registry-1.docker.io:443
+            registry.scout.docker.com:443
+            release-assets.githubusercontent.com:443
+
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The Scout action downloads its binary anonymously and can hit a 403
+      # rate limit; see the script.
+      - name: Prefetch the Docker Scout action binary
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: sh .github/scripts/prefetch-scout-binary.sh
+
+      # python:3.15.3-alpine3.25. Never update this digest: the check relies on
+      # the vulnerable busybox 1.38.0-r9 and sqlite 3.54.1-r0 in this build.
+      # Renovate does not manage it.
+      - name: Scan with Docker Scout
+        uses: docker/scout-action@b265cd48f8a1451d2680815b3e8dc4ed65ee16e7 # v1.30.0
+        with:
+          dockerhub-user: ${{ vars.DOCKERHUB_USERNAME }}
+          dockerhub-password: ${{ secrets.DOCKERHUB_READ_TOKEN }}
+          command: cves
+          image: registry://docker.io/library/python@sha256:13776e2caf0d34b5e76aedb7cec8682d4912b694e2cfda15ec7391124c1d211b
+          platform: linux/amd64
+          sarif-file: sarif.output.json
+          # On a pull request the action would otherwise comment there, which this
+          # job has no permission for.
+          write-comment: false
+          organization: ${{ vars.DOCKERHUB_USERNAME }}
+
+      # The image also has vulnerable Python packages, which Scout does report.
+      # Without them in the result the scan itself is broken, and finding no
+      # Alpine CVEs would say nothing.
+      - name: Look for Alpine CVEs
+        id: evaluate
+        shell: bash
+        run: |
+          set -euo pipefail
+          cves() {
+            jq -r --arg type "pkg:$1/" '
+              [.runs[].tool.driver.rules[]?
+                | select(any(.properties.purls[]?; startswith($type))) | .id]
+              | unique | join(", ")' sarif.output.json
+          }
+          pypi="$(cves pypi)"
+          apk="$(cves apk)"
+          if [ -z "$pypi" ]; then
+            echo "::error::Docker Scout reported no Python package CVEs for an image that has some, so this scan proves nothing"
+            exit 1
+          fi
+          echo "Python package CVEs: $pypi"
+          echo "Alpine package CVEs: ${apk:-none}"
+          echo "cves=$apk" >> "$GITHUB_OUTPUT"
+          echo "Alpine 3.25 package CVEs reported by Docker Scout: ${apk:-none}" >> "$GITHUB_STEP_SUMMARY"
+
+  notify:
+    name: Comment on the tracking issue
+    needs: scan
+    if: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.scan.outputs.cves != '' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      issues: write
+
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          disable-sudo: true
+          egress-policy: block
+          allowed-endpoints: >
+            api.github.com:443
+
+      # The marker keeps later runs from commenting again.
+      - name: Comment once
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          CVES: ${{ needs.scan.outputs.cves }}
+          ISSUE: "1584"
+          MARKER: "<!-- scout-alpine-check -->"
+        shell: bash
+        run: |
+          set -euo pipefail
+          comments="$(gh api --paginate "repos/$GH_REPO/issues/$ISSUE/comments" \
+            --jq '.[] | select(.user.login == "github-actions[bot]") | .body')"
+          if [[ "$comments" == *"$MARKER"* ]]; then
+            echo "Already commented on #$ISSUE"
+            exit 0
+          fi
+          {
+            echo "$MARKER"
+            echo "Docker Scout now reports Alpine 3.25 package CVEs: $CVES."
+            echo
+            echo "The final image can move to Alpine 3.25:"
+            echo
+            echo "1. Switch the base image in the \`Dockerfile\`, check what Scout and Grype report for the build, and delete \`scout-alpine-check.yaml\`."
+            echo "2. Release, so that \`:1\` is on Alpine 3.25 too. The daily rescan needs the \`.vex/\` statements for Alpine 3.24 until then."
+            echo "3. Remove the statements that no longer apply, and update \`.vex/README.md\` and the table in this issue."
+          } > comment.md
+          gh issue comment "$ISSUE" --body-file comment.md
