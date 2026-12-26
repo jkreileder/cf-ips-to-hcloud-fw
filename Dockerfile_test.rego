@@ -49,6 +49,10 @@ test_allows_signed_buildkit if {
 	decision.allow with input as {"image": {"ref": "docker.io/moby/buildkit:v1", "fullRepo": "docker.io/moby/buildkit", "tag": "v1", "isCanonical": true, "signatures": [{"kind": "docker-github-builder", "signer": {"issuer": "https://token.actions.githubusercontent.com", "buildSignerURI": "https://github.com/docker/github-builder/.github/workflows/bake.yml@0123", "runnerEnvironment": "github-hosted", "sourceRepositoryRef": "refs/tags/v1", "sourceRepositoryURI": "https://github.com/moby/buildkit"}}]}}
 }
 
+test_allows_signed_sbom_generator if {
+	decision.allow with input as {"image": {"ref": "docker.io/docker/buildkit-syft-scanner:1", "fullRepo": "docker.io/docker/buildkit-syft-scanner", "tag": "1", "isCanonical": true, "signatures": [{"kind": "docker-github-builder", "signer": {"issuer": "https://token.actions.githubusercontent.com", "buildSignerURI": "https://github.com/docker/github-builder/.github/workflows/bake.yml@0123", "runnerEnvironment": "github-hosted", "sourceRepositoryRef": "refs/tags/v1", "sourceRepositoryURI": "https://github.com/docker/buildkit-syft-scanner"}}]}}
+}
+
 test_allows_signed_binfmt if {
 	decision.allow with input as {"image": {"ref": "docker.io/tonistiigi/binfmt:qemu-v1", "fullRepo": "docker.io/tonistiigi/binfmt", "tag": "qemu-v1", "isCanonical": true, "signatures": [{"kind": "docker-github-builder", "signer": {"issuer": "https://token.actions.githubusercontent.com", "buildSignerURI": "https://github.com/docker/github-builder/.github/workflows/bake.yml@0123", "runnerEnvironment": "github-hosted", "sourceRepositoryRef": "refs/heads/master", "sourceRepositoryURI": "https://github.com/tonistiigi/binfmt"}}]}}
 }

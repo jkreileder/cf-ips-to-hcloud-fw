@@ -9,25 +9,26 @@ package docker
 
 default allow := false
 
-# Repositories whose images carry no signature that a policy can read: two base
-# images, and the SBOM scanner that the docker-build workflow passes to buildx
-# as `--sbom generator=` on push builds. astral/uv keeps its signed provenance
-# in GitHub's attestation store, not in the registry; the workflow verifies it
-# with `gh attestation verify` instead. The other two have none.
+# Base images, which carry no signature that a policy can read. astral/uv keeps
+# its signed provenance in GitHub's attestation store, not in the registry; the
+# docker-build workflow verifies it with `gh attestation verify` instead.
+# library/python has none.
 unsigned_repos := {
 	"docker.io/astral/uv",
-	"docker.io/docker/scout-sbom-indexer",
 	"docker.io/library/python",
 }
 
 # Repositories whose images must be signed by Docker's builder, with the source
-# repository each must be built from: the `# syntax=` frontend, and the BuildKit
-# and binfmt images, which the workflow checks before starting them.
+# repository each must be built from: the `# syntax=` frontend, the SBOM scanner
+# that the docker-build workflow passes to buildx as `--sbom generator=` on push
+# builds, and the BuildKit and binfmt images, which it checks before starting
+# them.
 #
 # `tag_prefix` is what the source repository's release tags have in front of the
 # image's tag. binfmt releases are built from a branch, so for them `ref` names
 # that branch, and the signature does not show which release an image is.
 signed_repos := {
+	"docker.io/docker/buildkit-syft-scanner": {"source": "https://github.com/docker/buildkit-syft-scanner", "tag_prefix": "v"},
 	"docker.io/docker/dockerfile": {"source": "https://github.com/moby/buildkit", "tag_prefix": "dockerfile/"},
 	"docker.io/moby/buildkit": {"source": "https://github.com/moby/buildkit", "tag_prefix": ""},
 	"docker.io/tonistiigi/binfmt": {"source": "https://github.com/tonistiigi/binfmt", "ref": "refs/heads/master"},
