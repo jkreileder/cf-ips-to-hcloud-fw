@@ -5,12 +5,12 @@
         {
             "customType": "regex",
             "datasourceTemplate": "docker",
-            "description": "Keep docker/scout-sbom-indexer current - it is passed as the sbom generator input to docker/build-push-action, so no standard manager sees it.",
+            "description": "Keep docker/buildkit-syft-scanner current - it is passed as the sbom generator input to docker/build-push-action, so no standard manager sees it.",
             "managerFilePatterns": [
                 ".github/workflows/docker-build.yaml"
             ],
             "matchStrings": [
-                "generator=(?<depName>docker/scout-sbom-indexer):(?<currentValue>[^@'\\s]+)@(?<currentDigest>sha256:[a-f0-9]+)"
+                "generator=(?<depName>docker/buildkit-syft-scanner):(?<currentValue>[^@'\\s]+)@(?<currentDigest>sha256:[a-f0-9]+)"
             ]
         },
         {
