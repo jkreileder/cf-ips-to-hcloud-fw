@@ -86,6 +86,9 @@ jobs:
           image: registry://docker.io/library/python@sha256:13776e2caf0d34b5e76aedb7cec8682d4912b694e2cfda15ec7391124c1d211b
           platform: linux/amd64
           sarif-file: sarif.output.json
+          # On a pull request the action would otherwise comment there, which this
+          # job has no permission for.
+          write-comment: false
           organization: ${{ vars.DOCKERHUB_USERNAME }}
 
       # The image also has vulnerable Python packages, which Scout does report.
