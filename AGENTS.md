@@ -75,6 +75,9 @@
   statements in `.vex/` for Scout, `.grype.yaml` for Grype. Each one records its
   removal condition (`.vex/README.md` for VEX); remove it once that holds.
   Issue #1584 tracks them all; update it whenever one is added or removed.
+- The final image stays on Alpine 3.24 because Docker Scout reports no Alpine
+  package CVEs for 3.25. `scout-alpine-check.yaml` tests that weekly and comments
+  on #1584 once it changes; delete it when the image moves to 3.25.
 - An issue that only reminds us to undo a workaround once an upstream condition
   holds (#1584, #1512) gets the `tracking` label, so it doesn't read as a bug.
 - Also: CodeQL, dependency review, Scorecard, TruffleHog, pre-commit, PR-title
