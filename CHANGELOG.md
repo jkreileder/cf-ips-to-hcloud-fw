@@ -2,9 +2,14 @@
 
 <!-- markdownlint-disable MD024 -->
 
-## [v1.5.12] – Unreleased
+## [v1.5.12] – 2026-12-30
 
-- Start new development cycle
+- **Security:** Fixed CVE-2026-154739 and CVE-2026-154740 (both high) in `sqlite-libs`, which the
+  v1.5.11 image shipped at 3.54.1-r1 (fixed in 3.54.1-r2)
+- **Security:** Fixed OVE-20261229-0001 in `musl` and `musl-utils`, which the v1.5.11 image shipped
+  at 1.2.6-r3 (fixed in 1.2.6-r5)
+- **Security:** Completed the fix for CVE-2026-107891 (low) in `musl` and `musl-utils`. The fix in
+  1.2.6-r3, which the v1.5.11 image shipped, was incomplete (completed in 1.2.6-r4)
 - **Security:** The CI build of the image now verifies who signed the BuildKit, binfmt and
   Dockerfile frontend images before using them, and accepts uv images only from uv's own publishing
   workflow. A digest pin alone does not show who published an image
@@ -12,6 +17,7 @@
   indexer. They list the same installed packages and add CPEs and package dependencies, and Grype
   can now match vulnerabilities from the SBOM alone. Alpine source packages are no longer separate
   entries; each installed package names its source package in its purl
+- Refreshed the pinned base images (new `python:3.15.3` digest in the `builder` stage)
 
 ## [v1.5.11] – 2026-12-22
 
