@@ -211,18 +211,24 @@ git --no-pager tag -v vX.Y.Z                                  # verify signature
 
 ### 8. Push the tag
 
-Tag refs are not blocked by the branch protection on `main`, so the tag can be
-pushed directly:
+The `Tag v*` ruleset restricts creating, moving and deleting `v*` tags.
+Repository admins and the release App may bypass it, so an admin can push the
+tag directly:
 
 ```bash
 git push origin vX.Y.Z
 ```
 
+The push succeeds and prints `Bypassed rule violations`. Two are expected: the
+restricted creation, and a merge commit from 2023 (`f03921b`) in the history.
+Tell the user about any other violation. The bypass also covers moving and
+deleting tags, so GitHub won't stop either; never do them.
+
 Pushing the tag starts the publish pipeline. Report the Actions URL:
 `https://github.com/jkreileder/cf-ips-to-hcloud-fw/actions`.
 
-> If pushing the tag is also rejected, the tag must be created via a release on
-> the merged commit instead — pause and tell the user; do not force anything.
+> If the push is rejected, the account has no bypass — pause and tell the user;
+> do not force anything or change the ruleset.
 
 ### 8b. If the publish run fails — retry per job, never re-push
 
